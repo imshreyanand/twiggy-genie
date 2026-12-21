@@ -231,3 +231,28 @@ def test_saved_allergen_and_profile_revision_guard(client, fresh):
         )["error"]["code"]
         == "CONFIRMATION_STALE"
     )
+
+
+def test_atomic_replacement_rejects_ineligible_dish(client, fresh):
+    auth = fresh()
+    menu = tool(client, auth, "get_menu", {"restaurant_id": "R085"})["dishes"]
+    original = next(d for d in menu if d["eligible"])
+    blocked = next(d for d in menu if not d["eligible"])
+    cart = tool(client, auth, "add_to_cart", {"dish_id": original["id"]})
+    assert cart["ok"]
+    result = tool(
+        client,
+        auth,
+        "add_to_cart",
+        {
+            "operation": "replace",
+            "replace_dish_id": original["id"],
+            "dish_id": blocked["id"],
+        },
+    )
+    assert not result["ok"]
+    still = tool(client, auth, "view_cart")
+    assert (
+        still["items"][0]["dish_id"] == original["id"]
+        and still["revision"] == cart["revision"]
+    )

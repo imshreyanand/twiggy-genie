@@ -98,7 +98,7 @@ npm run test
 npm run build
 ```
 
-Local verification: all 16 backend tests passed on PostgreSQL, 14 passed on SQLite (the two PostgreSQL row-lock concurrency tests were skipped), the frontend type check and production build passed, the external SDK invoked all eight MCP tools, and an HTTP SSE smoke test observed placement, acceptance, cancellation and reconnection. Desktop and mobile browser checks covered profile save, safe menu filtering, conversational ordering, both approval stages, tracking, cancellation and preference suggestions.
+Local verification: all 18 backend tests passed on PostgreSQL, 16 passed on SQLite (the two PostgreSQL row-lock concurrency tests were skipped), the backend wheel built successfully, the frontend type check and production build passed, the external SDK invoked all eight MCP tools, and an HTTP SSE smoke test observed placement, acceptance, cancellation and reconnection. Desktop and mobile browser checks covered profile save, safe menu filtering, conversational ordering, both approval stages, tracking, cancellation and preference suggestions.
 
 The PostgreSQL test runner requires an empty disposable test database and refuses to use existing app tables. It exercises concurrent cart/confirmation races as well as deterministic safety and integration behavior. The smoke scripts use fresh evaluator profiles against a running server.
 

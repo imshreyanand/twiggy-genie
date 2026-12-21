@@ -57,6 +57,10 @@ def test_conversation_order_and_confirmation(client, fresh):
     )
     assert event(send(client, a, "yes", cid), "order_placed") is None
     assert len(client.get("/api/orders", headers=a).json()["orders"]) == 1
+    tracked = send(client, a, "where is my order", cid)
+    assert event(tracked, "order_status")
+    cancelled = send(client, a, "cancel my order", cid)
+    assert event(cancelled, "order_status")["status"] == "CANCELLED"
 
 
 def test_clarification_and_high_value_approval(client, fresh):
@@ -137,4 +141,32 @@ async def test_gemini_function_call_adapter(monkeypatch):
         intent.max_total == 300
         and intent.exclude_allergens == ["peanut"]
         and usage["input_tokens"] == 77
+    )
+
+
+def test_multi_turn_quantity_and_milder_swap(client, fresh):
+    auth = fresh()
+    results = client.get(
+        "/api/restaurants", headers=auth, params={"min_spice_level": 4}
+    ).json()["restaurants"]
+    chosen = None
+    for restaurant in results:
+        menu = client.get(
+            "/api/restaurants/" + restaurant["id"] + "/menu", headers=auth
+        ).json()["dishes"]
+        if any(d["eligible"] and d["spice_level"] <= 2 for d in menu):
+            chosen = restaurant["dishes"][0]
+            break
+    assert chosen
+    first = send(client, auth, action="add", dish_id=chosen["id"])
+    cid = event(first, "conversation")["conversation_id"]
+    assert event(first, "cart_updated")["items"][0]["dish_id"] == chosen["id"]
+    second = send(client, auth, "make it two", cid)
+    assert event(second, "cart_updated")["items"][0]["quantity"] == 2
+    swapped = send(client, auth, "swap it for something less spicy", cid)
+    item = event(swapped, "cart_updated")["items"][0]
+    assert (
+        item["dish_id"] != chosen["id"]
+        and item["quantity"] == 2
+        and item["spice_level"] <= 2
     )

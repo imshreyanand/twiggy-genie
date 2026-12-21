@@ -12,7 +12,7 @@
 - Implemented FastAPI commerce APIs, Supabase token verification, dedicated evaluator token issuance, PostgreSQL/SQLite persistence, migrations and idempotent catalog seeding.
 - Implemented authenticated MCP Streamable HTTP with eight typed tools, guarded cart/checkout services, ownership, confirmation expiry/replay protection, second high-value approval and persisted simulated order lifecycle.
 - Built the original responsive React interface with generated illustrative food photography, chat and tool trace, menu/eligibility details, live cart, confirmation, order history, preferences and live order updates.
-- Ran the PostgreSQL suite with **16 passed**, including concurrent additions and confirmation placement. The SQLite suite had **14 passed, 2 skipped** (PostgreSQL-only row-lock tests). Verified the 12 app tables have row-level security, migrations match models, and PostgreSQL seeding is idempotent.
+- Ran the PostgreSQL suite with **18 passed**, including concurrent additions and confirmation placement. The SQLite suite had **16 passed, 2 skipped** (PostgreSQL-only row-lock tests). Verified the 12 app tables have row-level security, migrations match models, and PostgreSQL seeding is idempotent. The backend wheel builds successfully.
 - Ran the actual local MCP SDK client through all eight tools and verified SSE status advancement and reconnection after cancellation.
 - Browser-tested desktop/mobile ordering, profile persistence, disabled ineligible menu items, normal and high-value approval, history, cancellation, session restoration and favorite suggestions.
 - Ran 40/40 organizer intents using the explicitly labeled deterministic local planner, with 0 observed constraint violations, 3.33 mean tool calls and 0.09 seconds mean latency. Real Gemini evaluation remains pending. [Demo report](evals/results/demo-baseline.json).
@@ -43,14 +43,14 @@
 | T20 | Preference suggestions and settings | Complete locally — browser showed eligible prior-order favorite. |
 | T21 | Live order event stream | Complete locally — HTTP SSE smoke delivered PLACED → ACCEPTED and reconnect returned CANCELLED. |
 | T22 | Live order updates in chat and tracking | Complete locally — browser order statuses updated without manual refresh. |
-| T23 | Deployment and live configuration | In progress — Docker/Render and Vercel configuration, public GitHub repo created; cloud deployment needs provider accounts/settings. |
+| T23 | Deployment and live configuration | In progress — Docker/Render and Vercel configuration, public GitHub repo created and source pushed; cloud deployment needs provider accounts/settings. |
 | T24 | Final live regression, evals, polish and submission preparation | In progress — local regression, lint, build, redacted demo report and README complete; public HTTPS verification, real model numbers and final links pending. |
 
 ## Known issues / external prerequisites
 
 - Configure GOOGLE_API_KEY and a supported LLM_MODEL in backend .env for real Gemini behavior, then run the model evaluation without --allow-demo.
 - Configure the real Supabase URL, database connection and frontend public Supabase credentials. Verify actual signup/login/reset as well as JWT verification, migrations and table permissions on the hosted database.
-- Connect the public repository to a Python backend host (Render) and Vite frontend host (Vercel). Configure actual URLs, allowed origins, secrets and auth settings. Choose an uptime-compatible plan and verify the hosted app and MCP endpoint through January 31, 2027. Docker Desktop was not running during local checks, so a container build was not verified.
+- Connect the public repository to a Python backend host (Render) and Vite frontend host (Vercel). Configure actual URLs, allowed origins, secrets and auth settings. Choose an uptime-compatible plan and verify the hosted app and MCP endpoint through January 31, 2027. The backend package builds successfully. Docker Desktop was not running during local checks, so a container build was not verified. Supabase, Google AI Studio, Render and Vercel showed sign-in screens during access checks.
 - The local demo planner is intentionally deterministic and has no real LLM latency/cost. It is labeled in the UI and eval report. Hosted submission results must identify the actual model and measured metrics.
 - Original dataset has 430 zero-spice dishes and nine closed restaurants; these cases are supported and used as validation fixtures.
 
@@ -60,11 +60,11 @@
 |---|---|---|
 | 2026-12-21 | Planning | Four specs, 24-ticket plan and progress tracker created. |
 | 2026-12-22 | Dataset preflight | All 11 archive/data integrity checks passed. |
-| 2026-12-22 | Backend | PostgreSQL migrations, idempotent seed, 16 tests passed. SQLite 14 passed, 2 expected skips. All 12 application tables enable RLS on PostgreSQL. Ruff lint passes. |
+| 2026-12-22 | Backend | PostgreSQL migrations, idempotent seed, 18 tests passed. SQLite 16 passed, 2 expected skips. All 12 application tables enable RLS on PostgreSQL. Ruff lint passes. |
 | 2026-12-22 | MCP + ordering | Official SDK client exercised all eight tools over actual HTTP. SSE delivered PLACED → ACCEPTED, and reconnection returned CANCELLED. |
 | 2026-12-22 | Agent + evals | Demo-mode end-to-end flow passed 40/40 original intents with zero observed violations. Corrected missing named dish fallback in the 10-paneer-biryani Pune scenario. Actual provider eval remains pending. |
 | 2026-12-22 | Frontend | Type check and production build passed. Desktop/mobile browser verified core flows and a separate ₹10,290 second-approval scenario, then cancellation. |
-| 2026-12-22 | Release | Public repository created after challenge unlock. Deployment configuration and README ready for provider setup. |
+| 2026-12-22 | Release | Public repository created after challenge unlock and main branch pushed and verified. Initial source commit f618bbe. Deployment configuration and README ready for provider setup; provider dashboards require sign-in. |
 
 ## Next actions
 

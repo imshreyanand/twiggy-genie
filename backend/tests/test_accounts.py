@@ -48,6 +48,12 @@ def test_normal_signed_user_and_update(client):
     )
     auth = {"Authorization": "Bearer " + token}
     assert not client.get("/api/profile", headers=auth).json()["complete"]
+    listing = client.post(
+        "/mcp",
+        headers={**auth, "Accept": "application/json, text/event-stream"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+    )
+    assert listing.status_code == 200 and len(listing.json()["result"]["tools"]) == 8
     data = {
         "city": "Mumbai",
         "diet": "eggetarian",

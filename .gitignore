@@ -12,3 +12,5 @@ dist/
 .DS_Store
 *.tsbuildinfo
 .ruff_cache/
+build/
+*.egg-info/
