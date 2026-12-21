@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: EVAL_TOKEN_SIGNING_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: PUBLIC_API_BASE_URL
+        sync: false
+      - key: MCP_URL
+        value: http://127.0.0.1:10000/mcp
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DEMO_AGENT
+        value: "false"

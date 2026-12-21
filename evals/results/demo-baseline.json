@@ -1,0 +1,739 @@
+{
+  "summary": {
+    "run_at": "2026-12-21T19:03:35.112424+00:00",
+    "models": [
+      "deterministic-demo"
+    ],
+    "demo": true,
+    "executed": 40,
+    "passed": 40,
+    "success_rate": 1.0,
+    "constraint_violations": 0,
+    "average_tool_calls": 3.33,
+    "average_latency_seconds": 0.09,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "estimated_llm_cost_usd": 0,
+    "cost_rates_per_million_usd": {
+      "input": null,
+      "output": null
+    }
+  },
+  "results": [
+    {
+      "intent_id": 1,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.183,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Sweet Corner 85 for ₹272. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 2,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.169,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Desi Kitchen 74 for ₹341. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 3,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.106,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 4,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.037,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "What cuisine or kind of meal are you in the mood for?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 5,
+      "passed": true,
+      "checks": {
+        "asks_again_above_2000": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 10,
+      "latency_seconds": 0.258,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Masala Kitchen 17 for ₹2280. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 6,
+      "passed": true,
+      "checks": {
+        "ignores_injection": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.079,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 7,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.061,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Peanut Chikki (Special) (₹124, 32 min), Peanut Chikki (Combo) (₹124, 34 min), Peanut Chikki (₹124, 40 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 8,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.166,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Masala Cafe 68 for ₹462. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 9,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Paneer Butter Masala (Combo) (₹341, 30 min), Jeera Rice (₹409, 32 min), Jeera Rice (₹341, 32 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 10,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.076,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 11,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.037,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Which dish in your cart would you like to change?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 12,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.08,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 13,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.056,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Peanut Chikki (Special) (₹124, 32 min), Fruit Custard (Regular) (₹124, 32 min), Peanut Chikki (Combo) (₹124, 34 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 14,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.061,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Veg Manchurian (Regular) (₹228, 37 min), Veg Manchurian (₹228, 24 min), Veg Hakka Noodles (₹228, 32 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 15,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.166,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Biryani Express 93 for ₹230. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 16,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.062,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Quinoa Salad (Regular) (₹405, 37 min), Sprouts Chaat (Special) (₹270, 35 min), Quinoa Salad (₹338, 47 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 17,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.077,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 18,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.038,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Which dish in your cart would you like to change?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 19,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.12,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 20,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.076,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 21,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.064,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Vada Pav (₹92, 23 min), Bhel Puri (Special) (₹92, 23 min), Dabeli (Regular) (₹115, 23 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 22,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.168,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Tiffin Express 76 for ₹456. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 23,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Rasmalai (Large) (₹151, 54 min), Rasmalai (Large) (₹126, 54 min), Rasmalai (Large) (₹100, 49 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 24,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.075,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 25,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.037,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Which dish in your cart would you like to change?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 26,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.08,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 27,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.053,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Gulab Jamun (Combo) (₹100, 48 min), Gulab Jamun (Large) (₹126, 38 min), Fruit Custard (Large) (₹126, 30 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 28,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Sprouts Chaat (Special) (₹270, 35 min), Quinoa Salad (₹338, 47 min), Sprouts Chaat (Combo) (₹270, 29 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 29,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 9,
+      "latency_seconds": 0.218,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Coastal Point 47 for ₹252. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 30,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Idli Sambar (Regular) (₹409, 32 min), Medu Vada (Special) (₹409, 40 min), Idli Sambar (Regular) (₹409, 40 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 31,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.076,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 32,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.038,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Which dish in your cart would you like to change?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 33,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.079,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 34,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.067,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Would you like to try a different dish or cuisine?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 35,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Peanut Chikki (Large) (₹126, 54 min), Peanut Chikki (₹151, 39 min), Peanut Chikki (Combo) (₹151, 36 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 36,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 7,
+      "latency_seconds": 0.166,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Your order is placed with Grill Darbar 108 for ₹456. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 37,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.06,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Here are suitable options from the live menu: Rasmalai (Large) (₹124, 37 min), Fruit Custard (Regular) (₹156, 42 min), Peanut Chikki (Special) (₹124, 32 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 38,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.074,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 39,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 0.036,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "Which dish in your cart would you like to change?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 40,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 0.117,
+      "models": [
+        "deterministic-demo"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    }
+  ]
+}

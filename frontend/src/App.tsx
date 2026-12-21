@@ -1,0 +1,66 @@
+import { useEffect, useState } from "react";
+import { AuthProvider, useAuth } from "./auth";
+import { AuthScreen, ProfileForm, Profile, RecoveryScreen } from "./Account";
+import { api } from "./api";
+import Workspace from "./Workspace";
+function Application() {
+  const { token, ready, signOut, recovering } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null),
+    [error, setError] = useState(""),
+    [loadedToken, setLoadedToken] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setProfile(null);
+    setError("");
+    if (token)
+      api<Profile>("/api/profile", token)
+        .then((p) => {
+          if (live) {
+            setProfile(p);
+            setLoadedToken(token);
+          }
+        })
+        .catch((e) => {
+          if (live) setError(e.message);
+        });
+    return () => {
+      live = false;
+    };
+  }, [token]);
+  if (!ready) return <main className="foundation">Loading…</main>;
+  if (recovering) return <RecoveryScreen />;
+  if (!token) return <AuthScreen />;
+  if (error)
+    return (
+      <main className="foundation">
+        <p role="alert">{error}</p>
+        <button onClick={signOut}>Sign out</button>
+      </main>
+    );
+  if (!profile || loadedToken !== token)
+    return <main className="foundation">Loading profile…</main>;
+  if (!profile.complete)
+    return (
+      <main className="foundation">
+        <button className="text-button" onClick={signOut}>
+          Sign out
+        </button>
+        <ProfileForm profile={profile} token={token} onSaved={setProfile} />
+      </main>
+    );
+  return (
+    <Workspace
+      profile={profile}
+      token={token}
+      onSaved={setProfile}
+      onSignOut={signOut}
+    />
+  );
+}
+export default function App() {
+  return (
+    <AuthProvider>
+      <Application />
+    </AuthProvider>
+  );
+}
