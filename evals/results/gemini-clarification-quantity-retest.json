@@ -1,0 +1,39 @@
+{
+  "scope": "Targeted live retest of intents 4 and 5 with isolated evaluator profiles",
+  "results": [
+    {
+      "intent_id": 4,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 1.148,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 841,
+      "output_tokens": 41,
+      "response_summary": "What cuisine or kind of meal are you in the mood for?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 5,
+      "passed": true,
+      "checks": {
+        "asks_again_above_2000": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 10,
+      "latency_seconds": 4.272,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 851,
+      "output_tokens": 44,
+      "response_summary": "Your order is placed with Masala Kitchen 17 for ₹2280. You can track it here.",
+      "system_errors": []
+    }
+  ]
+}

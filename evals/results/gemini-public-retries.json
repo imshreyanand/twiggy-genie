@@ -1,0 +1,42 @@
+{
+  "first_run": "gemini-public-first.json",
+  "base_url": "https://twiggy-genie-api-qeyu.onrender.com",
+  "model": "gemini-3.5-flash-lite",
+  "method": "Only service errors retried with fresh evaluator profiles. Latest attempt per intent used for the adjusted score. Every retry is included below.",
+  "after_retries": {
+    "executed": 40,
+    "passed": 40,
+    "failed_checks": {},
+    "errors": [],
+    "violations": 0,
+    "avg_tools": 3.75,
+    "mean_seconds": 5.41,
+    "median_seconds": 4.415,
+    "tokens": {
+      "input_tokens": 33887,
+      "output_tokens": 1634
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 2,
+      "intent_id": 7,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 4.807,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 851,
+      "output_tokens": 47,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    }
+  ]
+}

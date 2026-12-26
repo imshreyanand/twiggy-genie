@@ -2,6 +2,8 @@
 
 Twiggy Genie is a Python-first conversational food-ordering application for India AI Open Round 2. It shares its authenticated commerce tools between a LangGraph/Gemini web agent and external MCP-compatible clients. The catalog contains the supplied 120 restaurants, 3,000 dishes and 40 evaluation intents across six Indian cities.
 
+[Open Twiggy Genie](https://twiggy-genie-six-beta.vercel.app) · [API health](https://twiggy-genie-api-qeyu.onrender.com/health) · [Public MCP server](https://twiggy-genie-api-qeyu.onrender.com/mcp) (bearer token required)
+
 ## Stack
 
 Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL/Supabase, LangGraph, Google Gemini, the official MCP Python SDK, React, TypeScript, Vite and Tailwind CSS. Chat and order updates use authenticated server-sent events. Development supports an isolated SQLite demo as well as PostgreSQL.
@@ -51,17 +53,23 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use **Explore with a demo profile** to create an independent evaluator user. For actual signup/login, set the backend `SUPABASE_URL` and provide the matching `VITE_SUPABASE_URL` and Supabase public `VITE_SUPABASE_ANON_KEY` in `frontend/.env.local`. Set the optional legacy `SUPABASE_JWT_SECRET` in the backend only if the project uses HS256 tokens; the API supports normal verified asymmetric Supabase tokens using JWKS.
 
+### Hosted Auth check
+
+Set the project’s **Authentication → URL Configuration** site URL to the app origin. For local development, allow both `http://127.0.0.1:5173/` and `http://localhost:5173/`. Use the Supabase publishable key for `VITE_SUPABASE_ANON_KEY`. The API retrieves the asymmetric public signing keys from the configured project. Keep server credentials and local environment files out of Git.
+
+Keep email confirmation enabled. [Supabase’s built-in sender](https://supabase.com/docs/guides/auth/auth-smtp) limits confirmation and reset emails to project team addresses. For public registration, configure a custom SMTP provider. To verify the full flow, create an account, follow the email link, save preferences, refresh the page, sign out and sign back in. Verify that your saved profile is restored.
+
 ## Required judge contract
 
-Issue a new evaluator token on each independent user scenario:
+Create a fresh evaluator profile for each scenario. Use the hosted API below or replace the base URL with `http://127.0.0.1:8000` for local testing.
 
 ```sh
-curl -X POST http://127.0.0.1:8000/api/eval/token \
+curl -X POST https://twiggy-genie-api-qeyu.onrender.com/api/eval/token \
   -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-The response has the shape `{"token":"..."}`. Provide that token as `Authorization: Bearer <token>` on the MCP server at `http://127.0.0.1:8000/mcp` using Streamable HTTP. In MCP Inspector choose Streamable HTTP, supply the server URL and configure the Authorization header. The repository includes a real official MCP SDK interoperability check:
+The response has the shape `{"token":"..."}`. Provide that token as `Authorization: Bearer <token>` on the MCP server at `https://twiggy-genie-api-qeyu.onrender.com/mcp` using Streamable HTTP. In MCP Inspector choose Streamable HTTP, supply the server URL and configure the Authorization header. The repository includes a real official MCP SDK interoperability check:
 
 ```sh
 cd backend
@@ -86,6 +94,7 @@ Show the preview and ask the user to approve before calling `place_order`. Order
 ## Tests and evaluation
 
 ```sh
+python -m pytest -q evals/test_run.py
 cd backend
 python -m pytest -q
 # For full integration coverage, create a new disposable PostgreSQL database
@@ -102,15 +111,31 @@ Local verification: all 18 backend tests passed on PostgreSQL, 16 passed on SQLi
 
 The PostgreSQL test runner requires an empty disposable test database and refuses to use existing app tables. It exercises concurrent cart/confirmation races as well as deterministic safety and integration behavior. The smoke scripts use fresh evaluator profiles against a running server.
 
-Run the 40 supplied intents on the desired local/deployed backend:
+### Live Gemini evaluation
+
+On **2026-12-26 UTC**, the deployed Render backend running `gemini-3.5-flash-lite` passed **39/40 (97.5%) on the first attempt**. Intent 7 returned `AGENT_ERROR` and passed on its only retry with a fresh profile. The other 39 cases kept their first results.
+
+| Metric | [First pass](evals/results/gemini-public-first.json) | [After retrying intent 7](evals/results/gemini-public-retries.json) |
+|---|---:|---:|
+| Passed | 39/40 (97.5%) | 40/40 (100%) |
+| Intents with service errors | 1 | 0 |
+| Observed constraint violations | 0/40 (0%) | 0/40 (0%) |
+| Mean MCP tool calls per intent | 3.70 | 3.75 |
+| Mean end-to-end latency | 5.426 s | 5.410 s |
+
+**Regression checks.** Intent 4 asked about meal preferences before suggesting dishes. Intent 5 retained ten servings when the evaluator selected a substitute and required two approvals for a ₹2,280 simulated order. Both passed on the first attempt. Intent 7 passed its diet, allergen and ₹350 budget checks on retry. Its initial error returned no usable recommendations.
+
+**Usage and cost.** The 40 successful results reported 33,887 input and 1,634 output tokens. At [Google’s standard Gemini 3.5 Flash-Lite rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) of $0.30 per million input tokens and $2.50 per million output tokens, this corresponds to approximately **$0.0143** at paid rates. The run used the free tier with billing disabled. The failed attempt returned no usage, so the total token count and cost across all 41 attempts are unknown.
+
+The first pass spaced request starts at least seven seconds apart. Latency excludes that pause. The runner starts each of the 40 supplied intents with a fresh evaluator profile. It sends the request to the deployed chat API, follows the MCP tool calls and checks the resulting cart, order previews and simulated orders. A service error, an incomplete stream, an empty reply or a missing initial model result fails the intent, even if the returned items satisfy every filter.
+
+To repeat the same 40 cases without the pacing delay, run this from the repository root with the Python environment activated. Use a new output path to keep the published evidence intact.
 
 ```sh
-python evals/run.py --base-url http://127.0.0.1:8000 --output evals/results/model-baseline.json
-# For explicit deterministic local demo verification:
-python evals/run.py --allow-demo --output evals/results/demo-baseline.json
+python evals/run.py --base-url https://twiggy-genie-api-qeyu.onrender.com --limit 40 --output evals/results/latest.json
 ```
 
-Supply `--input-cost-per-million` and `--output-cost-per-million` using the selected model's current USD token rates to estimate real cost. The runner will reject an unlabeled demo-mode run by default.
+For a local demo, start the backend with `DEMO_AGENT=true` and an empty `GOOGLE_API_KEY`, then run `python evals/run.py --allow-demo --output evals/results/local-demo.json`.
 
 ### Verified local baseline (deterministic demo)
 
@@ -123,15 +148,23 @@ Supply `--input-cost-per-million` and `--output-cost-per-million` using the sele
 | Average latency | 0.09 seconds |
 | LLM cost | $0 (no LLM requests in demo mode) |
 
-See [the actual redacted run](evals/results/demo-baseline.json). This baseline uses the deterministic demo planner through the deployed-shaped local HTTP/Streamable HTTP workflow. **A real Gemini-backed evaluation remains pending provider configuration.** Do not report this score as a Gemini or hosted deployment score.
+See [the redacted demo run](evals/results/demo-baseline.json). This baseline uses the deterministic demo planner through the local HTTP/Streamable HTTP workflow.
 
-One discovered regression was the provided office-order intent for 10 paneer biryanis in Pune. The exact dish is absent from the seeded Pune catalog. Genie initially offered generic alternatives without retaining the requested quantity. It now offers relevant compatible alternatives and requires an explicit selection, preserves the requested quantity, previews the exact total and requests a second approval when above ₹2,000. An automated regression test verifies this behavior.
+### What changed after the earlier evaluation
+
+The earlier [local run](evals/results/model-baseline.json) exposed two failures. Genie offered dishes for a vague request before asking a question, and it lost the serving count when the Pune catalog lacked the exact biryani. The planner now clarifies vague requests, preserves explicit quantities through substitution and treats the saved budget as a preference. Explicit spending limits still apply at checkout. Both fixes passed the [targeted retest](evals/results/gemini-clarification-quantity-retest.json) and the full live run above.
 
 ## Deploy
 
 The root `Dockerfile` and `render.yaml` describe the Python service. Configure a PostgreSQL/Supabase instance, Supabase Auth, Google Gemini key, a random evaluator signing secret, `PUBLIC_API_BASE_URL`, `MCP_URL`, and `ALLOWED_ORIGINS` on the backend host. Set `DEMO_AGENT=false` for the judged AI app. For the Render Docker deployment the internal MCP URL uses the container's local port (the blueprint assumes Render's default port 10000). The startup command applies migrations and seeds the catalog. Supabase private app tables enable row-level security, with application access through verified backend identities.
 
-Deploy the `frontend/` directory to Vercel as a Vite app. Set `VITE_API_URL` to the backend HTTPS URL and the public Supabase settings above. Configure the backend allowed origins to include the exact frontend origin. Verify the real provider signup, HTTPS streaming, evaluator token, all MCP tools, Gemini evaluation and uptime before submission. The live hosting setup requires the project's provider credentials and connected hosting accounts. The local demo is currently the verified experience.
+Deploy the `frontend/` directory to Vercel as a Vite app. Set `VITE_API_URL` to the backend HTTPS URL and the public Supabase settings above. Configure the backend allowed origins to include the exact frontend origin. Verify the real provider signup, HTTPS streaming, evaluator token, all MCP tools, Gemini evaluation and uptime before submission. The current Vercel deployment uses a direct upload of the production build. Rebuild and upload it after changing the API URL or frontend code.
+
+## Known limitations
+
+- The free Render service can take time to wake up after inactivity. Check the API health link before running the suite.
+- Gemini can return temporary errors. The first-pass report preserves each failure, and the retry report records the extra attempts.
+- Orders and delivery are simulated. The catalog uses seeded menus and estimated delivery times. The app does not process payments or dispatch couriers.
 
 ## Submission description draft
 

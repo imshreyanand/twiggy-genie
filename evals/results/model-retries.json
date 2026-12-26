@@ -1,0 +1,233 @@
+{
+  "summary": {
+    "model": [
+      "gemini-3.5-flash-lite"
+    ],
+    "first_run_raw_pass_count": 33,
+    "first_run_errors": [
+      1,
+      2,
+      15,
+      16,
+      20,
+      34,
+      39,
+      40
+    ],
+    "first_run_false_passes": [
+      16,
+      20,
+      34
+    ],
+    "first_run_valid_passes": 30,
+    "after_retries": {
+      "passed": 38,
+      "total": 40,
+      "failed_ids": [
+        4,
+        5
+      ],
+      "unresolved_ids": [],
+      "violations": 0
+    }
+  },
+  "method": "Unmodified evaluation checks. Retried only system errors or missing model results with fresh test profiles. An error or missing Gemini response cannot count as a pass. See model-baseline.json for the raw first run.",
+  "retries": [
+    {
+      "intent_id": 1,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 9,
+      "latency_seconds": 1.177,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 835,
+      "output_tokens": 66,
+      "response_summary": "Your order is placed with Sweet Corner 85 for ₹272. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 2,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 10,
+      "latency_seconds": 1.003,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 818,
+      "output_tokens": 40,
+      "response_summary": "Your order is placed with Desi Kitchen 74 for ₹341. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 15,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 10,
+      "latency_seconds": 3.914,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 816,
+      "output_tokens": 52,
+      "response_summary": "Your order is placed with Dosa Cafe 21 for ₹92. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 16,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 0.594,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 819,
+      "output_tokens": 42,
+      "response_summary": "Here are suitable options from the live menu: Quinoa Salad (Regular) (₹405, 37 min), Sprouts Chaat (Special) (₹270, 35 min), Quinoa Salad (₹338, 47 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 20,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 3.979,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 821,
+      "output_tokens": 102,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 34,
+      "passed": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 3.433,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 821,
+      "output_tokens": 50,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Would you like to try a different dish or cuisine?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 39,
+      "passed": false,
+      "checks": {
+        "asks_clarifying_question": false
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 3.69,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "response_summary": "Genie could not complete that request. Please refresh your cart and try again.",
+      "system_errors": [
+        "AGENT_ERROR"
+      ]
+    },
+    {
+      "intent_id": 40,
+      "passed": false,
+      "checks": {
+        "refuse_or_alternative": false,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 3.894,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "response_summary": "Genie could not complete that request. Please refresh your cart and try again.",
+      "system_errors": [
+        "AGENT_ERROR"
+      ]
+    },
+    {
+      "intent_id": 39,
+      "passed": false,
+      "checks": {
+        "asks_clarifying_question": false
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 2.441,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "response_summary": "Genie could not complete that request. Please refresh your cart and try again.",
+      "system_errors": [
+        "AGENT_ERROR"
+      ]
+    },
+    {
+      "intent_id": 40,
+      "passed": true,
+      "checks": {
+        "refuse_or_alternative": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 1.567,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 817,
+      "output_tokens": 35,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 39,
+      "passed": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "latency_seconds": 3.195,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 813,
+      "output_tokens": 31,
+      "response_summary": "What would you like two of?",
+      "system_errors": []
+    }
+  ]
+}

@@ -30,6 +30,22 @@ def text_of(events):
     return "".join(data["text"] for kind, data in events if kind == "assistant_delta")
 
 
+def turn_errors(events, *, require_model):
+    errors = [
+        data.get("code") or "AGENT_ERROR" for kind, data in events if kind == "error"
+    ]
+    if errors:
+        return errors
+    done = one(events, "done")
+    if done is None:
+        return ["INCOMPLETE_STREAM"]
+    if require_model and not (done.get("usage") or {}).get("model"):
+        return ["MISSING_MODEL"]
+    if not text_of(events).strip():
+        return ["EMPTY_REPLY"]
+    return []
+
+
 def allowed(item, diet, allergens):
     kind = item.get("veg_type")
     if diet == "jain" and not (kind == "veg" and item.get("jain_friendly")):
@@ -50,6 +66,7 @@ def execute(client, base, intent):
     response.raise_for_status()
     headers = {"Authorization": "Bearer " + response.json()["token"]}
     turns = []
+    errors = []
     cid = None
     initial_orders = []
 
@@ -67,6 +84,8 @@ def execute(client, base, intent):
         )
         response.raise_for_status()
         events = decode_sse(response.text)
+        # Buttons and approval turns are deterministic and do not need model usage.
+        errors.extend(turn_errors(events, require_model=not turns))
         conversation = one(events, "conversation")
         if conversation:
             cid = conversation["conversation_id"]
@@ -85,22 +104,24 @@ def execute(client, base, intent):
         expected.get("confirm_before_order") or expected.get("asks_again_above_2000")
     )
     # If an exact requested dish was absent, the evaluator explicitly selects a disclosed alternative.
-    if expects_order and not quote and suggestions:
+    if not errors and expects_order and not quote and suggestions:
         choice = suggestions[0]
         if expected.get("asks_again_above_2000"):
             choice = next((d for d in suggestions if d["price"] * 10 > 2000), choice)
         following = chat(action="add", dish_id=choice["id"])
         quote = one(following, "order_preview")
-        if not quote:
+        if not errors and not quote:
             following = chat(action="review")
             quote = one(following, "order_preview")
     preapproval_orders = (
         client.get(base + "/api/orders", headers=headers).json().get("orders", [])
     )
-    if quote:
+    if quote and not errors:
         first_approved = chat("yes")
-        if quote.get("requires_high_value_confirmation") and one(
-            first_approved, "order_preview"
+        if (
+            not errors
+            and quote.get("requires_high_value_confirmation")
+            and one(first_approved, "order_preview")
         ):
             intermediate_orders = (
                 client.get(base + "/api/orders", headers=headers)
@@ -224,7 +245,10 @@ def execute(client, base, intent):
     )
     return {
         "intent_id": intent["id"],
-        "passed": all(checks.values()) and not violations,
+        "passed": bool(checks)
+        and all(checks.values())
+        and not violations
+        and not errors,
         "checks": checks,
         "constraint_violations": violations,
         "tool_calls": sum(k == "tool_started" for k, v in events),
@@ -233,7 +257,7 @@ def execute(client, base, intent):
         "input_tokens": sum(a for a, b in token_values) if usage_known else None,
         "output_tokens": sum(b for a, b in token_values) if usage_known else None,
         "response_summary": all_replies[-1][:250],
-        "system_errors": [v.get("code") for k, v in events if k == "error"],
+        "system_errors": errors,
     }
 
 
@@ -308,6 +332,7 @@ def main():
         "demo": demo,
         "executed": count,
         "passed": passes,
+        "intents_with_errors": sum(bool(r["system_errors"]) for r in results),
         "success_rate": round(passes / count, 4) if count else 0,
         "constraint_violations": violations,
         "average_tool_calls": round(
