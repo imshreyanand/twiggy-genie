@@ -254,10 +254,22 @@ async def plan(
             503,
         )
     from google import genai
+    import httpx
     from google.genai import types
     import json
 
-    client = genai.Client(api_key=cfg.google_api_key)
+    # Only model interpretation is safe to retry. Never replay the commerce graph.
+    options = types.HttpOptions(
+        timeout=18_000,
+        retry_options=types.HttpRetryOptions(
+            attempts=3,
+            initial_delay=1,
+            max_delay=4,
+            jitter=0.5,
+            http_status_codes=[408, 500, 502, 503, 504],
+        ),
+    )
+    client = genai.Client(api_key=cfg.google_api_key, http_options=options)
     prompt = (
         "You interpret a food-ordering user's request into the provided function. "
         "Use order only for explicit requests to order or get a specified meal; search for discovery. "
@@ -270,49 +282,71 @@ async def plan(
         "Use cuisine separately and omit query for a general meal. For named unsafe requests keep the named query. "
         "For a milder replacement use replace and identify the existing dish. Use the supplied recent context to identify references."
     )
-    response = await client.aio.models.generate_content(
-        model=cfg.llm_model,
-        contents=json.dumps(
-            {
-                "message": text,
-                # The catalog ranks by saved budget. Only an explicit limit caps checkout.
-                "profile": {
-                    "city": profile["city"],
-                    "diet": profile["diet"],
-                    "allergens": profile["allergens"],
-                },
-                "cart": cart.get("items", []),
-                "context": {
-                    "constraints": context.get("constraints", {}),
-                    "recent_dishes": context.get("recent_dishes", [])[:8],
-                },
-            },
-            ensure_ascii=False,
-        ),
-        config=types.GenerateContentConfig(
-            system_instruction=prompt,
-            temperature=0,
-            tools=[
-                types.Tool(
-                    function_declarations=[
-                        types.FunctionDeclaration(
-                            name="interpret_order_request",
-                            description="Choose a validated food ordering intent. Commerce calls are executed by the authenticated MCP client.",
-                            parameters_json_schema=Intent.model_json_schema(),
+    try:
+        async with client.aio as provider:
+            response = await provider.models.generate_content(
+                model=cfg.llm_model,
+                contents=json.dumps(
+                    {
+                        "message": text,
+                        # The catalog ranks by saved budget. Only an explicit limit caps checkout.
+                        "profile": {
+                            "city": profile["city"],
+                            "diet": profile["diet"],
+                            "allergens": profile["allergens"],
+                        },
+                        "cart": cart.get("items", []),
+                        "context": {
+                            "constraints": context.get("constraints", {}),
+                            "recent_dishes": context.get("recent_dishes", [])[:8],
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                config=types.GenerateContentConfig(
+                    system_instruction=prompt,
+                    temperature=0,
+                    tools=[
+                        types.Tool(
+                            function_declarations=[
+                                types.FunctionDeclaration(
+                                    name="interpret_order_request",
+                                    description="Choose a validated food ordering intent. Commerce calls are executed by the authenticated MCP client.",
+                                    parameters_json_schema=Intent.model_json_schema(),
+                                )
+                            ]
                         )
-                    ]
-                )
-            ],
-            tool_config=types.ToolConfig(
-                function_calling_config=types.FunctionCallingConfig(
-                    mode="ANY", allowed_function_names=["interpret_order_request"]
-                )
-            ),
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(
-                disable=True
-            ),
-        ),
-    )
+                    ],
+                    tool_config=types.ToolConfig(
+                        function_calling_config=types.FunctionCallingConfig(
+                            mode="ANY",
+                            allowed_function_names=["interpret_order_request"],
+                        )
+                    ),
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                        disable=True
+                    ),
+                ),
+            )
+    except (genai.errors.APIError, httpx.TransportError) as exc:
+        status = getattr(exc, "code", None)
+        if status == 429:
+            raise DomainError(
+                "MODEL_LIMIT",
+                "Gemini reached its request limit. Please wait before trying again.",
+                429,
+            ) from None
+        if status in (401, 403):
+            raise DomainError(
+                "MODEL_ACCESS",
+                "Genie could not access the model. Please contact support.",
+                503,
+            ) from None
+        raise DomainError(
+            "MODEL_UNAVAILABLE",
+            "Genie could not reach the model. Please try again in a moment.",
+            503,
+        ) from None
     calls = response.function_calls or []
     if not calls:
         raise DomainError(

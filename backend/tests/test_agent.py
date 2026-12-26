@@ -4,7 +4,16 @@ import pytest
 from app.main import app
 
 
-def send(client, headers, message=None, cid=None, action=None, dish_id=None):
+def send(
+    client,
+    headers,
+    message=None,
+    cid=None,
+    action=None,
+    dish_id=None,
+    *,
+    expected_error=None,
+):
     # The agent still connects through MCP Streamable HTTP, using the in-process ASGI transport for tests.
     app.state.mcp_transport = httpx.ASGITransport(app=app)
     response = client.post(
@@ -23,7 +32,8 @@ def send(client, headers, message=None, cid=None, action=None, dish_id=None):
         lines = block.splitlines()
         if len(lines) >= 2 and lines[0].startswith("event:"):
             events.append((lines[0][7:], json.loads(lines[1][6:])))
-    assert not [v for k, v in events if k == "error"], events
+    errors = [v["code"] for k, v in events if k == "error"]
+    assert errors == ([expected_error] if expected_error else []), events
     return events
 
 
@@ -109,6 +119,7 @@ def test_stale_quote_and_card_constraints(client, fresh):
 
 @pytest.fixture
 def gemini_args(monkeypatch):
+    from contextlib import nullcontext
     from types import SimpleNamespace
     from google import genai
     from app.config import settings
@@ -136,7 +147,9 @@ def gemini_args(monkeypatch):
     monkeypatch.setattr(
         genai,
         "Client",
-        lambda **kwargs: SimpleNamespace(aio=SimpleNamespace(models=FakeModels())),
+        lambda **kwargs: SimpleNamespace(
+            aio=nullcontext(SimpleNamespace(models=FakeModels()))
+        ),
     )
     return args
 

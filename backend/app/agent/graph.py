@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from langgraph.graph import StateGraph, START, END
 from .planner import Intent, plan, literal_constraints
 from ..mcp.client import call
+from ..errors import DomainError
 
 
 class Turn(TypedDict, total=False):
@@ -149,7 +150,13 @@ async def interpret(state: Turn):
     if action == "review":
         state["intent"] = Intent(action="review")
         return state
-    intent, usage = await plan(message, cart, state["profile"], context)
+    try:
+        intent, usage = await plan(message, cart, state["profile"], context)
+    except DomainError as error:
+        # Report the error before the MCP task group wraps it in an ExceptionGroup.
+        await state["emit"]("error", error.envelope()["error"])
+        state["reply"] = error.message
+        return state
     state["intent"] = intent
     state["usage"] = usage
     return state
