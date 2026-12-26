@@ -4,6 +4,19 @@ Twiggy Genie is a Python-first conversational food-ordering application for Indi
 
 [Open Twiggy Genie](https://twiggy-genie-six-beta.vercel.app) · [API health](https://twiggy-genie-api-qeyu.onrender.com/health) · [Public MCP server](https://twiggy-genie-api-qeyu.onrender.com/mcp) (bearer token required)
 
+## Try the bonus features
+
+Open **Explore with a demo profile** and start a new chat. The demo profile uses the hosted Gemini planner when the API is in Gemini mode.
+
+| Feature | Try it |
+|---|---|
+| Voice ordering | In a supported browser, tap the microphone, speak, check the editable transcript and send. Turn on **Read new replies aloud** to hear the answer. Microphone access is optional. Browser speech services may process audio remotely. |
+| Hinglish | Toggle **Hinglish** and try “₹350 ke andar veg dikhao, bina moongfali, kam teekha”. Try “do kar do” with one dish in the cart. The app keeps the same dietary checks and approval rules. |
+| Group orders | Add a dish, open **Invite friends** in the cart and create a link. Open it in a second browser, pick another serving, then check the host’s updated cart. The host reviews and confirms. |
+| Time-based suggestions | Start a new chat to see breakfast, lunch, evening snacks, dinner or late-night picks in Indian Standard Time. Suggestions use eligible menus, the saved budget and delivery estimates. |
+
+**Group privacy.** Anyone with the link can add one serving per tap at the chosen restaurant for 30 minutes. Guests see a filtered menu and allergen labels. The host’s address, profile, history and approval credentials stay private. Each guest should check their own allergies. A change invalidates previous checkout previews. Close or replace a link to revoke it immediately. Emptying the cart or placing the order also closes it.
+
 ## Stack
 
 Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL/Supabase, LangGraph, Google Gemini, the official MCP Python SDK, React, TypeScript, Vite and Tailwind CSS. Chat and order updates use authenticated server-sent events. Development supports an isolated SQLite demo as well as PostgreSQL.

@@ -1,3 +1,4 @@
+import { InviteFriends } from "./GroupOrder";
 import { useEffect, useState } from "react";
 import {
   ShoppingBag,
@@ -10,6 +11,8 @@ import {
 import { Cart, Edit, Preview, money } from "./types";
 import { DishIcon } from "./Food";
 export function CartPanel({
+  token,
+  refresh,
   cart,
   onEdit,
   onReview,
@@ -19,6 +22,8 @@ export function CartPanel({
   onDecline,
   approvalStage,
 }: {
+  token: string;
+  refresh: () => Promise<void>;
   cart: Cart | null;
   onEdit: (edit: Edit) => void;
   onReview: () => void;
@@ -58,6 +63,12 @@ export function CartPanel({
       ) : (
         <>
           <p className="cart-restaurant">{cart.restaurant_name}</p>
+          <InviteFriends
+            token={token}
+            until={cart.sharing_until}
+            refresh={refresh}
+            disabled={loading}
+          />
           <div className="cart-rows">
             {cart.items.map((i) => (
               <div className="cart-row" key={i.dish_id}>

@@ -1,14 +1,18 @@
 from sqlalchemy import select
 from ..auth.service import get_profile
 from ..errors import DomainError
-from ..models import Cart, CartItem, Dish, Restaurant
+from ..models import Cart, CartItem, Dish, Restaurant, now, utc
 from ..schemas import CartEdit, paise, rupees
 from .policy import require_profile, eligibility, eta
 
 
 def owned_cart(db, user_id, lock=False):
     statement = select(Cart).where(Cart.user_id == user_id)
-    cart = db.scalar(statement.with_for_update() if lock else statement)
+    cart = db.scalar(
+        statement.with_for_update().execution_options(populate_existing=True)
+        if lock
+        else statement
+    )
     if not cart:
         raise DomainError("NOT_FOUND", "Cart not found.", 404)
     return cart
@@ -65,6 +69,9 @@ def cart_view(db, user_id, cart=None, profile=None):
         "ok": True,
         "cart_id": cart.id,
         "revision": cart.revision,
+        "sharing_until": utc(cart.invite_expires).isoformat()
+        if cart.invite_expires and utc(cart.invite_expires) > now()
+        else None,
         "restaurant_id": cart.restaurant_id,
         "restaurant_name": restaurant.name if restaurant else None,
         "items": result,
@@ -82,10 +89,30 @@ def cart_view(db, user_id, cart=None, profile=None):
     }
 
 
-def edit_cart(db, user_id, edit: CartEdit):
+def check_invite(cart, digest):
+    if (
+        not cart
+        or not cart.restaurant_id
+        or not cart.invite_expires
+        or cart.invite_digest != digest
+        or utc(cart.invite_expires) <= now()
+    ):
+        raise DomainError(
+            "INVITE_CLOSED",
+            "This group link has closed. Ask the host for a new one.",
+            410,
+        )
+
+
+def edit_cart(db, user_id, edit: CartEdit, *, invite_digest: str | None = None):
     profile = get_profile(db, user_id, lock=True)
     require_profile(profile)
     cart = owned_cart(db, user_id, lock=True)
+    if invite_digest is not None:
+        # Recheck after taking the same locks as checkout, including after a wait.
+        check_invite(cart, invite_digest)
+        if edit.operation != "add" or edit.quantity != 1:
+            raise DomainError("ADD_ONLY", "Guests may add one serving at a time.", 403)
     current = {line.dish_id: line for line in lines(db, cart)}
     quantities = {id: line.quantity for id, line in current.items()}
     constraints = dict(cart.request_constraints)
@@ -176,6 +203,8 @@ def edit_cart(db, user_id, edit: CartEdit):
     for dish_id, quantity in quantities.items():
         if dish_id not in current:
             db.add(CartItem(cart_id=cart.id, dish_id=dish_id, quantity=quantity))
+    if not restaurant_id:
+        cart.invite_digest = cart.invite_expires = None
     cart.restaurant_id = restaurant_id
     cart.request_constraints = constraints if quantities else {}
     cart.revision += 1

@@ -71,7 +71,7 @@ def error_message(result):
 def affirmative(text):
     return bool(
         re.fullmatch(
-            r"(?:yes(?: please)?|yep|yeah|confirm(?: order)?|go ahead|place (?:it|the order)|ok(?:ay)?|i confirm|proceed)[\s.!]*",
+            r"(?:haan(?: ji)?|han ji|हाँ|हां|yes(?: please)?|yep|yeah|confirm(?: order)?|go ahead|place (?:it|the order)|ok(?:ay)?|i confirm|proceed)[\s.!]*",
             text.lower().strip(),
         )
     )
@@ -80,7 +80,7 @@ def affirmative(text):
 def negative(text):
     return bool(
         re.fullmatch(
-            r"(?:no(?: thanks)?|nope|decline|cancel(?: review)?|don't order|do not order)[\s.!]*",
+            r"(?:nahi|nahin|नहीं|mat karo|no(?: thanks)?|nope|decline|cancel(?: review)?|don't order|do not order)[\s.!]*",
             text.lower().strip(),
         )
     )

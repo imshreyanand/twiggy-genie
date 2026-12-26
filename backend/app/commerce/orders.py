@@ -192,6 +192,7 @@ def place(db, user_id, body: PlaceInput):
     db.add(OrderEvent(order_id=order.id, status="PLACED", occurred_at=order.placed_at))
     c.consumed_at = now()
     db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
+    cart.invite_digest = cart.invite_expires = None
     cart.restaurant_id = None
     cart.request_constraints = {}
     cart.revision += 1

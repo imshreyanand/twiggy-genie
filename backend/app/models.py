@@ -87,6 +87,10 @@ class Cart(Base):
     restaurant_id: Mapped[str | None] = mapped_column(
         Text, ForeignKey("restaurants.id", name="fk_cart_restaurant")
     )
+    invite_digest: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True
+    )
+    invite_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revision: Mapped[int] = mapped_column(BigInteger, default=0)
     request_constraints: Mapped[dict] = mapped_column(JSONValue, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

@@ -197,7 +197,7 @@ def profile_view(db: Session, user_id: str) -> dict:
 def update_profile(db: Session, user_id: str, data: ProfileUpdate):
     profile = get_profile(db, user_id, lock=True)
     # Lock cart after profile consistently with checkout and cart operations.
-    db.scalar(select(Cart).where(Cart.user_id == user_id).with_for_update())
+    cart = db.scalar(select(Cart).where(Cart.user_id == user_id).with_for_update())
     lat, lng = (
         (data.latitude, data.longitude)
         if data.latitude is not None
@@ -215,6 +215,13 @@ def update_profile(db: Session, user_id: str, data: ProfileUpdate):
         "location_source": source,
     }
     if any(getattr(profile, k) != v for k, v in updates.items()):
+        # Changes in saved restrictions can alter the menu visible to link holders.
+        if any(
+            getattr(profile, key) != updates[key]
+            for key in ("city", "diet", "allergens")
+        ):
+            if cart:
+                cart.invite_digest = cart.invite_expires = None
         profile.profile_revision += 1
     for name, value in updates.items():
         setattr(profile, name, value)

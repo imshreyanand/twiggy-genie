@@ -14,6 +14,7 @@ from ..db import SessionLocal
 from ..errors import DomainError
 from ..models import Conversation, ChatMessage, now, utc, uid
 from ..mcp.client import connect
+from ..agent.hinglish import is_hinglish, local_reply
 from ..agent.graph import graph, safe
 from .accounts import DB, UserID, Token
 
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/api")
 
 
 class ChatInput(BaseModel):
+    language: Literal["en", "hi"] | None = None
     conversation_id: str | None = None
     message: str = Field(default="", max_length=2500)
     action: Literal["review", "confirm", "decline", "add"] | None = None
@@ -225,6 +227,10 @@ async def chat(body: ChatInput, request: Request, user_id: UserID, token: Token)
                         }
                     )
                 reply = result["reply"]
+                if body.language == "hi" or (
+                    body.language is None and is_hinglish(message)
+                ):
+                    reply = local_reply(reply)
                 context.update(result["context"])
                 usage = result.get("usage", {})
                 count = result.get("tools", 0)

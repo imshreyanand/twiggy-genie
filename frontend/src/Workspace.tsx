@@ -1,3 +1,4 @@
+import { useVoice, TimelyPicks } from "./GenieExtras";
 import { useCallback, useEffect, useRef, useState, FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -161,11 +162,56 @@ export default function Workspace({
     [aiMode, setAiMode] = useState("");
   const chatBottom = useRef<HTMLDivElement>(null),
     initial = useRef(true);
+  const [hinglish, setHinglish] = useState(
+    () => localStorage.getItem("genie-language") === "hi",
+  );
+  const voice = useVoice(hinglish, (text) =>
+    setDraft((old) => [old.trim(), text].filter(Boolean).join(" ")),
+  );
+  const sharing = cart?.sharing_until;
+  const [groupNotice, setGroupNotice] = useState("");
   const refreshCart = useCallback(async () => {
     const result = await api<Cart>("/api/cart", token);
     setCart(result);
     setPreview((old) => (old && old.revision === result.revision ? old : null));
   }, [token]);
+  useEffect(() => {
+    if (!sharing) {
+      setGroupNotice("");
+      return;
+    }
+    if (working) return;
+    let live = true,
+      fetching = false;
+    async function poll() {
+      if (fetching || document.hidden) return;
+      fetching = true;
+      try {
+        const next = await api<Cart>("/api/cart", token);
+        if (!live) return;
+        if (next.revision !== cart?.revision) {
+          setPreview(null);
+          setGroupNotice(
+            "Cart changed. Review the updated total before confirming.",
+          );
+        }
+        if (next.revision !== cart?.revision || next.sharing_until !== sharing)
+          setCart(next);
+      } catch {
+        if (live)
+          setGroupNotice("Group updates paused. Refresh to check the cart.");
+      } finally {
+        fetching = false;
+      }
+    }
+    const timer = setInterval(poll, 5000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [cart?.revision, sharing, token, working]);
   const refreshConversations = useCallback(async () => {
     const r = await api<{ conversations: Conversation[] }>(
       "/api/conversations",
@@ -354,7 +400,9 @@ export default function Workspace({
     setMessages((old) => [...old, { role: "event", event: { type, data } }]);
   }
   async function send(message: string, action?: Action, dish?: Dish) {
-    if (working || (!message.trim() && !action)) return;
+    if (working || voice.listening || (!message.trim() && !action)) return;
+    voice.stop();
+    voice.clear();
     setWorking(true);
     setError("");
     setDraft("");
@@ -378,11 +426,17 @@ export default function Workspace({
         body: JSON.stringify({
           conversation_id: active,
           message,
+          language: hinglish ? "hi" : undefined,
           action,
           dish_id: dish?.id,
         }),
       });
-      await readEvents(response, handleEvent);
+      let spoken = "";
+      await readEvents(response, (kind, data) => {
+        if (kind === "assistant_delta") spoken += data.text;
+        handleEvent(kind, data);
+      });
+      voice.speakReply(spoken);
       await refreshCart();
       await refreshConversations();
     } catch (e) {
@@ -619,15 +673,30 @@ export default function Workspace({
                 {messages.length === 0 ? (
                   <div className="welcome-msg">
                     <p>
-                      Hi! I'm Genie. Tell me what you feel like eating, or
-                      choose a suggestion to get started.
+                      {hinglish
+                        ? "Namaste! Aaj kya khane ka mann hai? Apna budget aur pasand batao."
+                        : "Hi! I'm Genie. Tell me what you feel like eating, or pick a dish below."}
                     </p>
+                    <TimelyPicks
+                      key={profile.profile_revision}
+                      token={token}
+                      hi={hinglish}
+                      working={working}
+                      add={add}
+                    />
                     <div className="quick-pills">
-                      {[
-                        "Spicy under ₹300",
-                        "Something Jain-friendly",
-                        "A quick vegetarian dinner",
-                      ].map((q) => (
+                      {(hinglish
+                        ? [
+                            "₹300 ke andar veg dikhao",
+                            "Kuch kam teekha dikhao",
+                            "Jain khana chahiye",
+                          ]
+                        : [
+                            "Spicy under ₹300",
+                            "Something Jain-friendly",
+                            "A quick vegetarian meal",
+                          ]
+                      ).map((q) => (
                         <button
                           className="chip"
                           disabled={working}
@@ -658,13 +727,37 @@ export default function Workspace({
                 )}
                 <div ref={chatBottom} />
               </section>
+              <div className="voice-controls">
+                <button
+                  type="button"
+                  className="language-switch"
+                  aria-label="Hinglish mode"
+                  aria-pressed={hinglish}
+                  disabled={working || voice.listening}
+                  onClick={() => {
+                    localStorage.setItem(
+                      "genie-language",
+                      hinglish ? "en" : "hi",
+                    );
+                    setHinglish(!hinglish);
+                    voice.clear();
+                  }}
+                >
+                  English · <strong>Hinglish</strong>
+                </button>
+                {voice.speaker}
+                <span role="status">{voice.notice}</span>
+              </div>
               <form className="composer" onSubmit={submit}>
-                <div className="composer-icon">
-                  <Sparkles size={19} />
-                </div>
+                {voice.micButton}
                 <textarea
                   rows={1}
-                  placeholder="Ask for a meal, change quantity, or track an order…"
+                  aria-label="Message Genie"
+                  placeholder={
+                    hinglish
+                      ? "Jaise, ₹300 ke andar veg dikhao…"
+                      : "Ask for a meal, change quantity, or track an order…"
+                  }
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -676,7 +769,7 @@ export default function Workspace({
                 />
                 <button
                   className="send"
-                  disabled={!draft.trim() || working}
+                  disabled={!draft.trim() || working || voice.listening}
                   aria-label="Send message"
                 >
                   <Send size={20} />
@@ -694,7 +787,14 @@ export default function Workspace({
               >
                 <X size={20} />
               </button>
+              {groupNotice && (
+                <p className="notice small" role="status">
+                  {groupNotice}
+                </p>
+              )}
               <CartPanel
+                token={token}
+                refresh={refreshCart}
                 cart={cart}
                 onEdit={edit}
                 onReview={() => send("", "review")}

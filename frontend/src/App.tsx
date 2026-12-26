@@ -1,3 +1,4 @@
+import { GroupOrder } from "./GroupOrder";
 import { useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { AuthScreen, ProfileForm, Profile, RecoveryScreen } from "./Account";
@@ -58,6 +59,14 @@ function Application() {
   );
 }
 export default function App() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  const invite = new URLSearchParams(hash.slice(1)).get("group");
+  if (invite) return <GroupOrder key={invite} invite={invite} />;
   return (
     <AuthProvider>
       <Application />

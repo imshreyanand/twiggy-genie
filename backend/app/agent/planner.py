@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from ..schemas import Diet, Allergen, allergen_name
 from ..config import settings
 from ..errors import DomainError
+from .hinglish import normalize
 
 
 # Match longer dish names before their component words.
@@ -56,7 +57,7 @@ class Intent(BaseModel):
 
 
 def literal_constraints(text: str):
-    low = text.lower()
+    low = normalize(text)
     budget = re.search(
         r"(?:under|below|within|budget(?: of)?|less than|max(?:imum)?|up to)\s*(?:₹\s*|rs\.?\s*|inr\s*)?(\d[\d,]*)\s*(?!minutes|min\b)",
         low,
@@ -156,7 +157,7 @@ def preserve_dish_query(text: str, intent: Intent) -> None:
 
 
 def demo_intent(text: str, cart: dict, context: dict) -> Intent:
-    low = text.lower().strip()
+    low = normalize(text).strip()
     constraints = literal_constraints(text)
     qty = explicit_quantity(low)
     if qty is None and re.search(r"\b(?:two|for 2)\b", low):
@@ -272,6 +273,9 @@ async def plan(
     client = genai.Client(api_key=cfg.google_api_key, http_options=options)
     prompt = (
         "You interpret a food-ordering user's request into the provided function. "
+        "Understand Hindi and Romanized Hinglish. 'dikhao' is discovery, 'kam teekha' means mild, "
+        "'bina' excludes an ingredient, 'do kar do' sets quantity to 2. Return catalog queries in English. "
+        "For Hinglish messages write any clarification in conversational Romanized Hinglish. "
         "Use order only for explicit requests to order or get a specified meal; search for discovery. "
         "Ask one focused question for necessary ambiguity, including quantity changes with no target. "
         "For a vague request with no meal preference, clarify before recommending dishes. "

@@ -40,6 +40,7 @@ export type CartItem = {
   spice_level: number;
 };
 export type Cart = {
+  sharing_until?: string | null;
   cart_id: string;
   revision: number;
   restaurant_id: string | null;
