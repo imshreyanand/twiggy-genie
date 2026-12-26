@@ -41,22 +41,38 @@ export function AuthScreen() {
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
     [loading, setLoading] = useState(false);
+  function switchMode(next: typeof mode) {
+    setMode(next);
+    setPassword("");
+    setError("");
+    setNotice("");
+  }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       if (mode === "reset") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/",
+        });
         if (error) throw error;
-        setError("Check your email for the reset link.");
+        setNotice("Check your email for the reset link.");
       } else if (mode === "signup") {
-        const { error, data } = await supabase.auth.signUp({ email, password });
+        const { error, data } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin + "/" },
+        });
         if (error) throw error;
-        if (!data.session)
-          setError("Check your email to confirm your account.");
+        if (!data.session) {
+          setPassword("");
+          setNotice("Check your email to confirm your account, then sign in.");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -104,6 +120,7 @@ export function AuthScreen() {
               Email
               <input
                 type="email"
+                autoComplete="email"
                 value={email}
                 required
                 onChange={(e) => setEmail(e.target.value)}
@@ -114,6 +131,9 @@ export function AuthScreen() {
                 Password
                 <input
                   type="password"
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
                   value={password}
                   required
                   minLength={6}
@@ -135,6 +155,11 @@ export function AuthScreen() {
             Account sign-in will be available when Supabase is configured.
           </p>
         )}
+        {notice && (
+          <p className="auth-success" role="status">
+            {notice}
+          </p>
+        )}
         {error && (
           <p role="alert" className="notice">
             {error}
@@ -144,11 +169,16 @@ export function AuthScreen() {
           <div className="switches">
             <button
               className="text-button"
-              onClick={() => setMode(mode === "login" ? "signup" : "login")}
+              disabled={loading}
+              onClick={() => switchMode(mode === "login" ? "signup" : "login")}
             >
               {mode === "login" ? "Create an account" : "Back to sign in"}
             </button>
-            <button className="text-button" onClick={() => setMode("reset")}>
+            <button
+              className="text-button"
+              disabled={loading}
+              onClick={() => switchMode("reset")}
+            >
               Forgot password?
             </button>
           </div>

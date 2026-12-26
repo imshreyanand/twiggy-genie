@@ -86,6 +86,12 @@ a {
   font-weight: 700;
   color: var(--muted);
 }
+.auth-success {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--sage);
+  color: var(--green);
+}
 .notice {
   padding: 12px;
   border-radius: 10px;

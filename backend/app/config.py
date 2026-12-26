@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = Field(default="", repr=False)
     supabase_audience: str = "authenticated"
     google_api_key: str = Field(default="", repr=False)
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-3.5-flash-lite"
     demo_agent: bool = False
     public_api_base_url: str = "http://localhost:8000"
     mcp_url: str = "http://127.0.0.1:8000/mcp"

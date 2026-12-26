@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", f"sqlite:///{Path(_temp.name) / 'test.sqlite3'}"
 )
 os.environ["EVAL_TOKEN_SIGNING_SECRET"] = "twiggy-test-signing-secret-is-not-production"
+# Keep local model credentials out of the offline regression suite.
+os.environ["GOOGLE_API_KEY"] = ""
 os.environ["DEMO_AGENT"] = "true"
 os.environ["SUPABASE_URL"] = "https://test-project.supabase.co"
 os.environ["SUPABASE_JWT_SECRET"] = "supabase-test-secret-32-chars-only"

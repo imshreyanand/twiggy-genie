@@ -2,11 +2,14 @@ services:
   - type: web
     name: twiggy-genie-api
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: twiggy-genie-db
+          property: connectionString
       - key: EVAL_TOKEN_SIGNING_SECRET
         generateValue: true
       - key: SUPABASE_URL
@@ -21,3 +24,7 @@ services:
         sync: false
       - key: DEMO_AGENT
         value: "false"
+
+databases:
+  - name: twiggy-genie-db
+    plan: free

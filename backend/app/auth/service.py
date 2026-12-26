@@ -1,5 +1,6 @@
 from datetime import timedelta
 from functools import lru_cache
+from time import monotonic
 from uuid import UUID
 import httpx
 from jose import jwt, JWTError
@@ -33,10 +34,27 @@ def require_secret() -> str:
 
 
 @lru_cache(maxsize=4)
-def jwks(url: str):
+def _cached_jwks(url: str, window: int):
     response = httpx.get(url + "/auth/v1/.well-known/jwks.json", timeout=8)
     response.raise_for_status()
     return response.json()
+
+
+def jwks(url: str):
+    # Refresh periodically so rotated-out signing keys expire from the cache.
+    return _cached_jwks(url, int(monotonic() // 600))
+
+
+def signing_key(url: str, header: dict):
+    kid = header.get("kid")
+    if not kid:
+        raise unauthorized()
+    for _ in range(2):
+        for key in jwks(url).get("keys", []):
+            if key.get("kid") == kid and key.get("alg", header["alg"]) == header["alg"]:
+                return key
+        _cached_jwks.cache_clear()
+    raise unauthorized()
 
 
 def token_claims(token: str) -> tuple[str, str]:
@@ -61,10 +79,7 @@ def token_claims(token: str) -> tuple[str, str]:
         if algorithm == "HS256" and cfg.supabase_jwt_secret:
             key = cfg.supabase_jwt_secret
         elif algorithm in {"RS256", "ES256"}:
-            key = jwks(cfg.supabase_url.rstrip("/"))
-            if not any(k.get("kid") == header.get("kid") for k in key.get("keys", [])):
-                jwks.cache_clear()
-                key = jwks(cfg.supabase_url.rstrip("/"))
+            key = signing_key(cfg.supabase_url.rstrip("/"), header)
         else:
             raise unauthorized()
         claims = jwt.decode(
@@ -73,7 +88,7 @@ def token_claims(token: str) -> tuple[str, str]:
             algorithms=[algorithm],
             issuer=issuer,
             audience=cfg.supabase_audience,
-            options={"require_exp": True, "require_sub": True},
+            options={"require_exp": True, "require_sub": True, "require_aud": True},
         )
         return "normal", str(UUID(claims["sub"]))
     except DomainError:

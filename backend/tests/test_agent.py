@@ -1,5 +1,6 @@
 import json
 import httpx
+import pytest
 from app.main import app
 
 
@@ -63,11 +64,17 @@ def test_conversation_order_and_confirmation(client, fresh):
     assert event(cancelled, "order_status")["status"] == "CANCELLED"
 
 
-def test_clarification_and_high_value_approval(client, fresh):
+@pytest.mark.parametrize("provider", ["demo", "gemini"])
+def test_clarification_and_high_value_approval(client, fresh, provider, request):
     a = fresh(city="Pune", budget=400)
     e = send(client, a, "make it two")
     assert "which dish" in reply(e).lower()
     cid = event(e, "conversation")["conversation_id"]
+    if provider == "gemini":
+        # Simulate the model misreading an explicit order as a single-serving search.
+        request.getfixturevalue("gemini_args").update(
+            query="paneer biryanis", quantity=1
+        )
     e = send(client, a, "order 10 paneer biryanis for the office", cid)
     p = event(e, "order_preview")
     if p is None:
@@ -78,6 +85,7 @@ def test_clarification_and_high_value_approval(client, fresh):
         e = send(client, a, cid=cid, action="add", dish_id=alt["id"])
         p = event(e, "order_preview")
     assert p and p["requires_high_value_confirmation"], reply(e)
+    assert p["items"][0]["quantity"] == 10 and p["total"] > 2000
     first = send(client, a, "yes", cid)
     assert event(first, "order_preview")["stage"] == "second" and not event(
         first, "order_placed"
@@ -99,28 +107,27 @@ def test_stale_quote_and_card_constraints(client, fresh):
     assert "changed or expired" in reply(e) and event(e, "order_placed") is None
 
 
-async def test_gemini_function_call_adapter(monkeypatch):
+@pytest.fixture
+def gemini_args(monkeypatch):
     from types import SimpleNamespace
     from google import genai
     from app.config import settings
-    from app.agent.planner import plan
+
+    args = {"action": "search"}
 
     cfg = settings()
     monkeypatch.setattr(cfg, "google_api_key", "mock-provider-key")
 
     class FakeModels:
         async def generate_content(self, model, contents, config):
+            assert "budget" not in json.loads(contents)["profile"]
             assert (
                 config.tools[0].function_declarations[0].name
                 == "interpret_order_request"
             )
             assert config.tool_config.function_calling_config.mode == "ANY"
             return SimpleNamespace(
-                function_calls=[
-                    SimpleNamespace(
-                        args={"action": "search", "max_total": 300, "diet": "veg"}
-                    )
-                ],
+                function_calls=[SimpleNamespace(args=args)],
                 usage_metadata=SimpleNamespace(
                     prompt_token_count=77, candidates_token_count=11
                 ),
@@ -131,17 +138,56 @@ async def test_gemini_function_call_adapter(monkeypatch):
         "Client",
         lambda **kwargs: SimpleNamespace(aio=SimpleNamespace(models=FakeModels())),
     )
+    return args
+
+
+def test_vague_meal_clarifies_before_search(client, fresh, gemini_args):
+    events = send(client, fresh(city="Delhi"), "something nice")
+    assert "?" in reply(events)
+    assert not event(events, "recommendations")
+    assert not event(events, "order_preview")
+    assert all(v["tool"] == "view_cart" for k, v in events if k == "tool_started")
+
+
+@pytest.mark.parametrize(
+    "message, model_query, expected_query",
+    [
+        ("vegetarian under ₹300, no peanuts", None, None),
+        ("Find vegetarian paneer tikka under ₹300.", None, "paneer tikka"),
+        ("Find vegetarian paneer tikka under ₹300.", "tikka", "paneer tikka"),
+        (
+            "Find vegetarian paneer tikka under ₹300, no peanuts",
+            "veg tikka",
+            "paneer tikka",
+        ),
+        ("Find vegetarian PANEER TIKKA under ₹300.", "paneer", "paneer tikka"),
+        (
+            "Find vegetarian paneer tikka salad under ₹300.",
+            "paneer tikka salad",
+            "paneer tikka salad",
+        ),
+        ("Find vegetarian masala dosa under ₹300.", "dosa", "masala dosa"),
+        ("Find vegetarian dinner without paneer under ₹300.", None, None),
+        ("Find vegetarian paneer or dosa under ₹300.", None, None),
+        ("Find vegetarian paneer from Cafe 12 under ₹300.", "Cafe 12", "Cafe 12"),
+    ],
+)
+async def test_gemini_function_call_adapter(
+    gemini_args, message, model_query, expected_query
+):
+    from app.agent.planner import plan
+
+    gemini_args["query"] = model_query
     intent, usage = await plan(
-        "vegetarian under ₹300, no peanuts",
+        message,
         {"items": []},
         {"city": "Bengaluru", "diet": "veg", "allergens": [], "budget": 500},
         {},
     )
-    assert (
-        intent.max_total == 300
-        and intent.exclude_allergens == ["peanut"]
-        and usage["input_tokens"] == 77
-    )
+    assert intent.query == expected_query
+    assert intent.max_total == 300 and intent.diet == "veg"
+    assert intent.exclude_allergens == (["peanut"] if "no peanuts" in message else [])
+    assert usage["input_tokens"] == 77
 
 
 def test_multi_turn_quantity_and_milder_swap(client, fresh):

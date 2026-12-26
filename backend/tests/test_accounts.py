@@ -71,3 +71,44 @@ def test_normal_signed_user_and_update(client):
         ).status_code
         == 422
     )
+
+
+def test_asymmetric_supabase_session_and_invalid_claims(client, monkeypatch):
+    """Exercise the hosted project's ES256/JWKS path with an isolated key pair."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from jose import jwk
+    from app.auth import service
+
+    private = ec.generate_private_key(ec.SECP256R1())
+    public = jwk.construct(private.public_key(), "ES256").to_dict()
+    public["kid"] = "active-key"
+    monkeypatch.setattr(service, "jwks", lambda url: {"keys": [public]})
+    claims = {
+        "sub": str(uuid4()),
+        "iss": "https://test-project.supabase.co/auth/v1",
+        "aud": "authenticated",
+        "exp": now() + timedelta(minutes=5),
+    }
+
+    def fetch(payload, kid="active-key"):
+        signed = jwt.encode(payload, private, algorithm="ES256", headers={"kid": kid})
+        return client.get("/api/profile", headers={"Authorization": "Bearer " + signed})
+
+    first = fetch(claims)
+    assert first.status_code == 200
+    assert first.json()["user_type"] == "normal"
+    assert fetch(claims).json()["user_id"] == first.json()["user_id"]
+    assert (
+        fetch({**claims, "sub": str(uuid4())}).json()["user_id"]
+        != first.json()["user_id"]
+    )
+    assert fetch(claims, kid="unrecognized").status_code == 401
+    assert fetch({**claims, "exp": now() - timedelta(minutes=1)}).status_code == 401
+    assert (
+        fetch(
+            {**claims, "iss": "https://other-project.supabase.co/auth/v1"}
+        ).status_code
+        == 401
+    )
+    assert fetch({**claims, "aud": "another-app"}).status_code == 401
+    assert fetch({k: v for k, v in claims.items() if k != "aud"}).status_code == 401
