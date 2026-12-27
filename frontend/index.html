@@ -7,7 +7,28 @@
     <title>Twiggy Genie</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        role="status"
+        style="
+          min-height: 100dvh;
+          display: grid;
+          place-content: center;
+          text-align: center;
+          background: #f3f3f0;
+          color: #28483e;
+          font: 600 26px system-ui;
+          letter-spacing: -1px;
+        "
+      >
+        <div>twiggy<span style="font-weight: 400">genie</span></div>
+        <small
+          style="font: 400 14px system-ui; letter-spacing: 0; margin-top: 12px"
+          >Opening Genie…</small
+        >
+        <noscript>Turn on JavaScript to load your menu.</noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

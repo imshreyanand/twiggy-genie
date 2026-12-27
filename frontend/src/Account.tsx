@@ -37,6 +37,7 @@ export type Profile = {
 };
 export function AuthScreen() {
   const { demo } = useAuth();
+  const [enteringDemo, setEnteringDemo] = useState(false);
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -237,15 +238,19 @@ export function AuthScreen() {
             setLoading(true);
             setError("");
             try {
+              setEnteringDemo(true);
               await demo();
             } catch (e) {
               setError((e as Error).message);
             } finally {
+              setEnteringDemo(false);
               setLoading(false);
             }
           }}
         >
-          Explore with a demo profile
+          {enteringDemo
+            ? "Preparing your demo menu…"
+            : "Explore with a demo profile"}
         </button>
       </section>
     </div>

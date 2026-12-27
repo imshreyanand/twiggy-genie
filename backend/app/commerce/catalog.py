@@ -41,14 +41,19 @@ def dish_view(d, r, p, restrictions=None):
     }
 
 
-def search(db, user_id, filters: SearchInput):
+def search(db, user_id, filters: SearchInput, *, dish_limit: int = 8):
     p = get_profile(db, user_id)
     require_profile(p)
+    words = (filters.query or "").casefold().split()
     if filters.city and filters.city != p.city:
         return {"ok": True, "restaurants": []}
     conditions = [Restaurant.city == p.city, Restaurant.is_open.is_(True)]
     if filters.cuisine:
-        conditions.append(Restaurant.cuisine.ilike(f"%{filters.cuisine}%"))
+        conditions.append(
+            Restaurant.cuisine.icontains(filters.cuisine.strip(), autoescape=True)
+        )
+    if filters.min_price is not None:
+        conditions.append(Dish.price_paise * filters.quantity >= paise(filters.min_price))
     if filters.min_rating is not None:
         conditions.append(Restaurant.rating >= filters.min_rating)
     rows = db.execute(
@@ -63,9 +68,7 @@ def search(db, user_id, filters: SearchInput):
     groups = {}
     for r, d in rows:
         text = f"{r.name} {r.cuisine} {d.name}".casefold()
-        if filters.query and not all(
-            w in text for w in filters.query.casefold().split()
-        ):
+        if not all(word in text for word in words):
             continue
         if eligibility(d, r, p, opts):
             continue
@@ -87,7 +90,7 @@ def search(db, user_id, filters: SearchInput):
             )
         )
         group["matching_dishes"] = len(group["dishes"])
-        group["dishes"] = group["dishes"][:8]
+        group["dishes"] = group["dishes"][:dish_limit]
         group["eta_minutes"] = min(d["eta_minutes"] for d in group["dishes"])
     restaurants = sorted(
         groups.values(),

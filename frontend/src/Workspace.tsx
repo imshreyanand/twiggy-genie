@@ -1,3 +1,4 @@
+import { DeliveryCity, MenuSearch } from "./Discovery";
 import { withPhotos, type PicturedDish } from "./dishPhotos";
 import { useVoice, TimelyPicks } from "./GenieExtras";
 import { useCallback, useEffect, useRef, useState, FormEvent } from "react";
@@ -8,7 +9,6 @@ import {
   ShoppingBag,
   Clock,
   UserRound,
-  MapPin,
   LogOut,
   Plus,
   Send,
@@ -155,6 +155,7 @@ export default function Workspace({
       ? "profile"
       : "genie";
   const [cart, setCart] = useState<Cart | null>(null),
+    [loadingMenu, setLoadingMenu] = useState(true),
     [dishes, setDishes] = useState<Dish[]>([]),
     [selection, setSelection] = useState<PicturedDish | null>(null),
     [recommendations, setRecommendations] = useState<Dish[]>([]),
@@ -278,16 +279,26 @@ export default function Workspace({
     refreshConversations().catch((e) => setError(e.message));
     refreshPreferences();
     setSelection(null);
+    const menuRequest = new AbortController();
+    setLoadingMenu(true);
+    setDishes([]);
     api<{ restaurants: Restaurant[] }>(
       "/api/restaurants?max_price=" + profile.budget + "&limit=5",
       token,
+      { signal: menuRequest.signal },
     )
       .then((data) => {
         if (live) setDishes(data.restaurants.flatMap((r) => r.dishes));
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        if (live) setError(e.message);
+      })
+      .finally(() => {
+        if (live) setLoadingMenu(false);
+      });
     return () => {
       live = false;
+      menuRequest.abort();
     };
   }, [
     refreshCart,
@@ -494,7 +505,11 @@ export default function Workspace({
   }
   function previewDish(dish: Dish) {
     setSelection(dish);
-    document.querySelector(".food-stage")?.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".food-stage")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
   }
   function add(dish: Dish) {
     setSelection(dish);
@@ -569,14 +584,16 @@ export default function Workspace({
             <span>twiggy</span>
             <span className="wordmark-accent">genie</span>
           </div>
-          <div className="location">
-            <MapPin size={17} />
-            <div>
-              <small>Deliver to</small>
-              <strong>{profile.city}</strong>
-            </div>
-            <ChevronDown size={13} />
-          </div>
+          <DeliveryCity
+            profile={profile}
+            token={token}
+            cart={cart}
+            busy={working}
+            onSaved={(next) => {
+              navigate("/", { replace: true });
+              onSaved(next);
+            }}
+          />
           <div className="header-actions">
             {aiMode === "demo" && <span className="demo-label">Demo mode</span>}
             <button
@@ -672,7 +689,11 @@ export default function Workspace({
                 <div>
                   <p className="eyebrow">DISCOVER · ORDER · ENJOY</p>
                   <h2>
-                    Hi{profile.display_name ? " " + profile.display_name : ""}.
+                    Hi
+                    {profile.display_name
+                      ? " " + profile.display_name
+                      : " there"}
+                    .
                   </h2>
                 </div>
                 <button
@@ -683,14 +704,24 @@ export default function Workspace({
                   <Plus size={16} /> New chat
                 </button>
               </div>
-              <FoodStage
-                selection={selection}
-                onSelect={setSelection}
+              <MenuSearch
+                key={profile.profile_revision}
+                city={profile.city || ""}
                 token={token}
-                dishes={recommendations.length ? recommendations : dishes}
+                busy={working}
+                onSelect={previewDish}
                 onAdd={add}
-                onQuick={(q) => send(q)}
-              />
+              >
+                <FoodStage
+                  loading={loadingMenu}
+                  selection={selection}
+                  onSelect={setSelection}
+                  token={token}
+                  dishes={recommendations.length ? recommendations : dishes}
+                  onAdd={add}
+                  onQuick={(q) => send(q)}
+                />
+              </MenuSearch>
               {favorites.length > 0 && messages.length === 0 && (
                 <section className="favorite-strip">
                   <h3>Your usual?</h3>

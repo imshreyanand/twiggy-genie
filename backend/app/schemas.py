@@ -81,6 +81,18 @@ class ProfileUpdate(ProfileInput):
         return self
 
 
+class CityChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    city: str
+    profile_revision: int = Field(ge=0)
+    clear_cart_revision: int | None = Field(default=None, ge=0)
+
+    @field_validator("city")
+    @classmethod
+    def city_supported(cls, value):
+        return canonical_city(value)
+
+
 class SearchInput(BaseModel):
     query: str | None = Field(default=None, max_length=200)
     city: str | None = None
@@ -91,6 +103,7 @@ class SearchInput(BaseModel):
     exclude_allergens: list[Allergen] = Field(default_factory=list)
     min_spice_level: int | None = Field(default=None, ge=0, le=5)
     max_spice_level: int | None = Field(default=None, ge=0, le=5)
+    min_price: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     max_price: Decimal | None = Field(default=None, gt=0, decimal_places=2)
     min_rating: float | None = Field(default=None, ge=0, le=5)
     max_eta_minutes: int | None = Field(default=None, ge=1)
@@ -103,7 +116,13 @@ class SearchInput(BaseModel):
         return canonical_city(value) if value is not None else None
 
     @model_validator(mode="after")
-    def spice_range(self):
+    def validate_ranges(self):
+        if (
+            self.min_price is not None
+            and self.max_price is not None
+            and self.min_price > self.max_price
+        ):
+            raise ValueError("Minimum price cannot exceed maximum price")
         if (
             self.min_spice_level is not None
             and self.max_spice_level is not None

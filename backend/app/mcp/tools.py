@@ -18,13 +18,14 @@ def search_restaurants(
     exclude_allergens: list[Allergen] | None = None,
     min_spice_level: int | None = None,
     max_spice_level: int | None = None,
+    min_price: float | None = None,
     max_price: float | None = None,
     min_rating: float | None = None,
     max_eta_minutes: int | None = None,
     quantity: int = 1,
     limit: int = 10,
 ) -> SearchResult:
-    """Find open restaurants and matching safe dishes. max_price applies to the selected quantity. Use saved and user-requested restrictions."""
+    """Find open restaurants and matching safe dishes. Price bounds apply to the selected quantity. min_rating scores the restaurant. ETA includes preparation and distance-based travel. Use saved and user-requested restrictions."""
     filters = SearchInput(
         query=query,
         city=city,
@@ -35,6 +36,7 @@ def search_restaurants(
         exclude_allergens=exclude_allergens or [],
         min_spice_level=min_spice_level,
         max_spice_level=max_spice_level,
+        min_price=min_price,
         max_price=max_price,
         min_rating=min_rating,
         max_eta_minutes=max_eta_minutes,

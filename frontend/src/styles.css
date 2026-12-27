@@ -1413,3 +1413,526 @@ legend {
 .shared-item span{font-size:11px;color:var(--green);display:inline-flex;align-items:center}
 .shared-item button{display:grid;place-items:center;width:42px;height:42px;background:var(--sage);flex-shrink:0}
 .guest-status {position:sticky;top:0;z-index:1;margin:20px 0;background:var(--green);color:white;padding:13px 16px;font-size:14px;border-radius:12px}
+
+/* App startup, delivery selector and menu search */
+.starting {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 26px;
+  color: var(--green);
+  background: radial-gradient(ellipse at 50% 47%, #fffef8, #eff2ec 74%);
+}
+.starting section {
+  max-width: 360px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.startup-icon {
+  background: var(--green);
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.starting h1 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.starting p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+.starting .wordmark {
+  font-size: 34px;
+  margin-bottom: 6px;
+}
+.start-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.loading-line {
+  width: 208px;
+  height: 4px;
+  border-radius: 12px;
+  background: #dae4d9;
+  overflow: hidden;
+}
+.loading-line::before {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: var(--green);
+  border-radius: inherit;
+  animation: wake 1.25s ease-in-out infinite alternate;
+}
+@keyframes wake {
+  from {
+    transform: translateX(-25%);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+.pending-spinner {
+  animation: wake-spin 1.5s linear infinite;
+}
+@keyframes wake-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.plate-placeholder {
+  width: min(90%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f7f9f4 53%, #e3e8df 54%, #f7f9f4 61%);
+  box-shadow: 0 9px 20px #1d372717;
+  animation: plate-fade 1s ease-in-out infinite alternate;
+}
+@keyframes plate-fade {
+  to {
+    opacity: 0.54;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate-placeholder,
+  .pending-spinner,
+  .loading-line::before {
+    animation: none;
+  }
+}
+.city-picker {
+  margin-left: auto;
+  position: relative;
+  min-width: 0;
+}
+.city-picker .location {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+  gap: 6px;
+  min-height: 42px;
+}
+.city-picker small {
+  line-height: 1.25;
+}
+.city-picker select {
+  display: block;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  border: none;
+  font-weight: 700;
+  color: var(--green);
+  font-size: 14px;
+  min-height: 22px;
+  padding: 0 18px 0 0;
+}
+.city-picker select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.city-picker .location > svg:last-child {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  pointer-events: none;
+}
+.city-error {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  background: white;
+  color: #923d24;
+  width: min(72vw, 270px);
+  padding: 11px;
+  box-shadow: 0 8px 26px #1b322921;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+.menu-search {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.find-row,
+.find-input,
+.find-restaurant,
+.find-preview,
+.find-dish,
+.find-state,
+.menu-search button,
+.find-dish small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.menu-search button {
+  font: inherit;
+  color: var(--green);
+  cursor: pointer;
+}
+.find-row {
+  padding: 6px 8px 6px 15px;
+  background: var(--surface);
+  border: 1px solid #d6dcd3;
+  border-radius: 15px;
+  gap: 10px;
+  box-shadow: 0 2px 4px #16281904;
+}
+.find-row:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #32554410;
+}
+.find-input {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+.find-input input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  height: 34px;
+  outline: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+}
+.find-input input::placeholder {
+  color: var(--muted);
+}
+.find-input input::-webkit-search-cancel-button {
+  display: none;
+}
+.menu-search .filter-link,
+.menu-search .veg-filter {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-weight: 650;
+  background: #edf2ea;
+  white-space: nowrap;
+  justify-content: center;
+}
+.menu-search .filter-link[aria-expanded="true"],
+.menu-search .veg-filter[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.find-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px 14px;
+  margin-top: 12px;
+  align-items: end;
+}
+.find-controls label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.find-controls input,
+.find-controls select,
+.menu-search .veg-filter {
+  padding: 8px;
+  min-height: 39px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.find-controls :is(input, select):focus-visible {
+  outline: 2px solid var(--green);
+}
+.find-view {
+  padding: 12px 0 1px;
+}
+.find-state {
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+.find-state button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  flex-shrink: 0;
+}
+.find-results {
+  display: grid;
+  gap: 11px;
+  max-height: min(54vh, 520px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.find-place {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0 15px;
+  min-width: 0;
+}
+.find-restaurant {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.find-restaurant > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.find-restaurant svg:first-child {
+  fill: #c79539;
+  color: #c79539;
+}
+.find-dish {
+  border-top: 1px solid #eef0eb;
+  padding: 9px 0;
+  gap: 12px;
+}
+.find-preview {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  line-height: 1.45;
+}
+.find-preview strong,
+.find-restaurant strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+.find-preview:hover strong,
+.find-restaurant:hover strong {
+  text-decoration: underline;
+}
+.find-preview small,
+.find-restaurant small {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 11px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.find-preview .dish-icon {
+  width: 49px;
+  height: 49px;
+  border-radius: 12px;
+}
+.find-dish .icon-add {
+  height: 32px;
+  width: 32px;
+  justify-content: center;
+  background: var(--sage);
+  border-radius: 10px;
+  flex: none;
+}
+.find-dish .icon-add:hover {
+  background: var(--green);
+  color: white;
+}
+.find-dish :is(.veg-dot, .nonveg-dot),
+.veg-filter i {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  background: #408e41;
+  display: inline-block;
+}
+.find-dish .nonveg-dot {
+  background: #b3532d;
+}
+.veg-filter[aria-pressed="true"] i {
+  background: #c7efa8;
+}
+@media (max-width: 740px) {
+  .find-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .find-input input {
+    font-size: 16px;
+  }
+  .find-row {
+    padding-left: 10px;
+    gap: 6px;
+  }
+  .find-row .filter-link {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .find-preview .dish-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .find-dish {
+    gap: 7px;
+  }
+  .find-place {
+    padding: 0 9px;
+  }
+  .find-restaurant > span:last-child {
+    font-size: 11px;
+  }
+  .find-preview strong {
+    font-size: 13px;
+  }
+  .find-restaurant strong {
+    font-size: 14px;
+  }
+  .eta-info {
+    display: none;
+  }
+  .city-picker select {
+    font-size: 12px;
+    padding-right: 15px;
+  }
+  .city-picker .location {
+    min-height: 36px;
+  }
+  .city-picker .location > svg:last-child {
+    bottom: 11px;
+  }
+  .city-picker .location > svg:first-child {
+    display: none;
+  }
+  .header-actions .demo-label {
+    display: none;
+  }
+  .topbar {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 385px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 7px;
+  }
+  .header-actions {
+    gap: 3px;
+  }
+  .topbar .wordmark {
+    font-size: 18px;
+    gap: 2px;
+  }
+  .city-picker select {
+    font-size: 11px;
+  }
+}
+
+.menu-search button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.find-restaurant > span:first-child,
+.find-preview > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.find-row .find-input svg {
+  flex-shrink: 0;
+}
+.find-row button[aria-label="Clear search and filters"] {
+  padding: 8px 3px;
+}
+.find-row .find-input input {
+  box-shadow: none;
+}
+.find-input input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.find-input input::-webkit-search-decoration {
+  display: none;
+}
+.find-controls button {
+  align-self: end;
+}
+.find-state span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .find-input input::placeholder {
+    font-size: 12px;
+  }
+  .find-row .find-input svg {
+    width: 16px;
+  }
+  .find-dish > strong {
+    font-size: 12px;
+  }
+  .find-preview small {
+    font-size: 11px;
+  }
+  .find-controls input,
+  .find-controls select {
+    font-size: 16px;
+  }
+  .find-restaurant > span:last-child {
+    flex-shrink: 0;
+  }
+}
+
+.change-destination {
+  margin: auto;
+  width: min(410px, 92vw);
+  background: var(--surface);
+  color: var(--ink);
+  border: 0;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 20px 65px #16332726;
+}
+.change-destination h2 {
+  font-size: 22px;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.change-destination p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.change-destination footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.change-destination footer button {
+  font-size: 13px;
+}
+.change-destination::backdrop {
+  background: #162b226b;
+  backdrop-filter: blur(3px);
+}

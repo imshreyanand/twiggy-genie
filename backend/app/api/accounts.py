@@ -6,13 +6,14 @@ from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy.orm import Session
 from ..db import db_session
 from ..errors import DomainError
-from ..schemas import ProfileInput, ProfileUpdate
+from ..schemas import CityChange, ProfileInput, ProfileUpdate
 from ..auth.service import (
     bearer_from_header,
     resolve_user,
     create_eval_user,
     profile_view,
     update_profile,
+    switch_city,
 )
 
 router = APIRouter(prefix="/api")
@@ -62,3 +63,8 @@ def profile(db: DB, user_id: UserID):
 @router.put("/profile")
 def change_profile(body: ProfileUpdate, db: DB, user_id: UserID):
     return update_profile(db, user_id, body)
+
+
+@router.patch("/profile/city")
+def change_delivery_city(body: CityChange, db: DB, user_id: UserID):
+    return switch_city(db, user_id, body)

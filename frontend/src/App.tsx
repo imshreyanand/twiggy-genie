@@ -1,9 +1,74 @@
+import { LoaderCircle, Utensils, RefreshCw } from "lucide-react";
 import { GroupOrder } from "./GroupOrder";
 import { useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { AuthScreen, ProfileForm, Profile, RecoveryScreen } from "./Account";
 import { api } from "./api";
 import Workspace from "./Workspace";
+export function LoadingScreen({
+  connection = false,
+  error = "",
+  onRetry,
+  onSignOut,
+}: {
+  connection?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  onSignOut?: () => void;
+}) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <main className="starting">
+      <section aria-busy={!error}>
+        <div className="startup-icon">
+          <Utensils size={30} />
+        </div>
+        <div className="wordmark">
+          twiggy<span className="wordmark-accent">genie</span>
+        </div>
+        <h1 role={error ? "alert" : "status"}>
+          {error
+            ? "Couldn’t connect"
+            : connection
+              ? "Getting your menu ready…"
+              : "Opening Genie…"}
+        </h1>
+        {error ? (
+          <p>{error}</p>
+        ) : (
+          <>
+            <div className="loading-line" aria-hidden />
+            <p>
+              {slow
+                ? "The server is waking up. This can take about a minute."
+                : connection
+                  ? "Loading your delivery preferences."
+                  : "Checking your session."}
+            </p>
+          </>
+        )}
+        {error || slow ? (
+          <div className="start-actions">
+            <button className="primary" onClick={onRetry}>
+              <RefreshCw size={15} /> Retry
+            </button>
+            {onSignOut && (
+              <button type="button" className="text-button" onClick={onSignOut}>
+                Sign out
+              </button>
+            )}
+          </div>
+        ) : (
+          <LoaderCircle className="pending-spinner" size={20} aria-hidden />
+        )}
+      </section>
+    </main>
+  );
+}
 function Application() {
   const { token, ready, signOut, recovering } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null),
@@ -15,7 +80,9 @@ function Application() {
     setProfile(null);
     setError("");
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 45000);
+    const timer = token
+      ? window.setTimeout(() => controller.abort(), 70000)
+      : undefined;
     if (token)
       api<Profile>("/api/profile", token, { signal: controller.signal })
         .then((p) => {
@@ -28,7 +95,7 @@ function Application() {
           if (live)
             setError(
               e.name === "AbortError" || e instanceof TypeError
-                ? "The free server is taking longer than usual. Retry to load your profile."
+                ? "The connection timed out. Please retry to load your profile."
                 : e.message,
             );
         });
@@ -38,26 +105,21 @@ function Application() {
       controller.abort();
     };
   }, [token, attempt]);
-  if (!ready) return <main className="foundation">Loading…</main>;
+  if (!ready) return <LoadingScreen onRetry={() => window.location.reload()} />;
   if (recovering) return <RecoveryScreen />;
   if (!token) return <AuthScreen />;
-  if (error)
+  if (error || !profile || loadedToken !== token)
     return (
-      <main className="foundation">
-        <p role="alert">{error}</p>
-        <button
-          onClick={() => {
-            setError("");
-            setAttempt((n) => n + 1);
-          }}
-        >
-          Retry
-        </button>
-        <button onClick={signOut}>Sign out</button>
-      </main>
+      <LoadingScreen
+        connection
+        error={error}
+        onRetry={() => {
+          setError("");
+          setAttempt((n) => n + 1);
+        }}
+        onSignOut={signOut}
+      />
     );
-  if (!profile || loadedToken !== token)
-    return <main className="foundation">Loading profile…</main>;
   if (!profile.complete)
     return (
       <main className="foundation">
@@ -69,6 +131,7 @@ function Application() {
     );
   return (
     <Workspace
+      key={profile.user_id + ":" + profile.city}
       profile={profile}
       token={token}
       onSaved={setProfile}

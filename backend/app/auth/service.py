@@ -11,8 +11,8 @@ from ..config import settings
 from ..db import SessionLocal
 from ..errors import DomainError
 from ..locations import CITY_CENTROIDS
-from ..models import User, Profile, Cart, now
-from ..schemas import ProfileInput, ProfileUpdate, paise, rupees
+from ..models import User, Profile, Cart, CartItem, now
+from ..schemas import CityChange, ProfileInput, ProfileUpdate, paise, rupees
 
 EVAL_ISSUER = "twiggy-genie-eval"
 EVAL_AUDIENCE = "twiggy-mcp"
@@ -227,5 +227,31 @@ def update_profile(db: Session, user_id: str, data: ProfileUpdate):
         setattr(profile, name, value)
     profile.preference_memory_enabled = data.preference_memory_enabled
     db.get(User, user_id).display_name = data.display_name
+    db.commit()
+    return profile_view(db, user_id)
+
+def switch_city(db: Session, user_id: str, data: CityChange):
+    """Change the destination and invalidate the old cart in one transaction."""
+    profile = get_profile(db, user_id, lock=True)
+    if profile.city == data.city:
+        return profile_view(db, user_id)
+    if profile.profile_revision != data.profile_revision:
+        raise DomainError("PROFILE_CHANGED", "Your profile changed. Refresh before switching cities.", 409)
+    cart = db.scalar(select(Cart).where(Cart.user_id == user_id).with_for_update())
+    if cart and cart.restaurant_id:
+        if data.clear_cart_revision != cart.revision:
+            raise DomainError("CART_CHANGED", "Review the latest cart before switching cities.", 409)
+        for item in db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)).all():
+            db.delete(item)
+        cart.restaurant_id = None
+        cart.request_constraints = {}
+        cart.invite_digest = None
+        cart.invite_expires = None
+        cart.revision += 1
+    profile.city = data.city
+    profile.delivery_address = f"City centre, {data.city}"
+    profile.latitude, profile.longitude = CITY_CENTROIDS[data.city]
+    profile.location_source = "city_centroid"
+    profile.profile_revision += 1
     db.commit()
     return profile_view(db, user_id)

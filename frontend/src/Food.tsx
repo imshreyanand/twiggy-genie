@@ -86,6 +86,7 @@ export function DishCard({
   );
 }
 export function FoodStage({
+  loading,
   dishes,
   selection,
   onSelect,
@@ -93,6 +94,7 @@ export function FoodStage({
   onQuick,
   token,
 }: {
+  loading?: boolean;
   dishes: Dish[];
   selection: PicturedDish | null;
   onSelect: (d: Dish) => void;
@@ -136,6 +138,8 @@ export function FoodStage({
               <img src={photo} alt={selected.name} />
               <span>Illustrative photo</span>
             </>
+          ) : loading ? (
+            <div aria-hidden className="plate-placeholder" />
           ) : (
             <Utensils size={64} aria-hidden />
           )}
@@ -169,7 +173,9 @@ export function FoodStage({
             </>
           ) : (
             <p className="muted small">
-              Ask Genie for a personalized recommendation.
+              {loading
+                ? "Loading menus…"
+                : "Try a search or change your filters."}
             </p>
           )}
         </div>
@@ -210,7 +216,7 @@ export function FoodStage({
   );
 }
 
-function MenuDialog({
+export function MenuDialog({
   restaurantId,
   token,
   onClose,

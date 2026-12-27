@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api")
 
 @router.get("/restaurants")
 def restaurants(filters: Annotated[SearchInput, Query()], db: DB, user_id: UserID):
-    return search(db, user_id, filters)
+    return search(db, user_id, filters, dish_limit=25)
 
 
 @router.get("/restaurants/{restaurant_id}/menu")
