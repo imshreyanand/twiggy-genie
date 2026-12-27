@@ -72,6 +72,11 @@ def shared_menu(body: Invite, db: DB, response: Response):
     cart = body.resolve(db)
     profile = get_profile(db, cart.user_id)
     restaurant = db.get(Restaurant, cart.restaurant_id)
+    cap = cart.request_constraints.get("max_total_paise")
+    # Show only servings that fit, without exposing the host's cart or spending limit.
+    remaining = None
+    if cap is not None:
+        remaining = cap - cart_view(db, cart.user_id, cart, profile)["total_paise"]
     dishes = db.scalars(
         select(Dish).where(Dish.restaurant_id == restaurant.id).order_by(Dish.name)
     )
@@ -88,7 +93,8 @@ def shared_menu(body: Invite, db: DB, response: Response):
                 "allergens": d.allergens,
             }
             for d in dishes
-            if not eligibility(d, restaurant, profile, cart.request_constraints)
+            if (remaining is None or d.price_paise <= remaining)
+            and not eligibility(d, restaurant, profile, cart.request_constraints)
         ],
     }
 

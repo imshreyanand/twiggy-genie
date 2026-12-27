@@ -43,7 +43,30 @@ export function AuthScreen() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [loading, setLoading] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState("");
+  async function resendConfirmation() {
+    if (!supabase || !confirmationEmail) return;
+    setLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: confirmationEmail,
+        options: { emailRedirectTo: window.location.origin + "/" },
+      });
+      if (error) throw error;
+      setNotice(
+        "Confirmation requested. Check your inbox and spam folder. Email delivery is limited on this demo.",
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
   function switchMode(next: typeof mode) {
+    setConfirmationEmail("");
     setMode(next);
     setPassword("");
     setError("");
@@ -56,6 +79,7 @@ export function AuthScreen() {
     setError("");
     setNotice("");
     try {
+      setConfirmationEmail("");
       if (mode === "reset") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: window.location.origin + "/",
@@ -71,7 +95,10 @@ export function AuthScreen() {
         if (error) throw error;
         if (!data.session) {
           setPassword("");
-          setNotice("Check your email to confirm your account, then sign in.");
+          setConfirmationEmail(email.trim());
+          setNotice(
+            "Check your inbox for a confirmation link. If you already registered, sign in or reset your password. Email delivery is limited on this demo.",
+          );
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -116,6 +143,13 @@ export function AuthScreen() {
         </h2>
         {supabase ? (
           <form onSubmit={submit}>
+            {mode === "signup" && (
+              <p className="muted small">
+                Email confirmation is required. Delivery is limited to project
+                team addresses with the current email provider. You can also
+                explore with a demo profile.
+              </p>
+            )}
             <label>
               Email
               <input
@@ -123,7 +157,11 @@ export function AuthScreen() {
                 autoComplete="email"
                 value={email}
                 required
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setConfirmationEmail("");
+                  setNotice("");
+                  setEmail(e.target.value.trim());
+                }}
               />
             </label>
             {mode !== "reset" && (
@@ -159,6 +197,16 @@ export function AuthScreen() {
           <p className="auth-success" role="status">
             {notice}
           </p>
+        )}
+        {confirmationEmail && (
+          <button
+            type="button"
+            className="text-button"
+            disabled={loading}
+            onClick={resendConfirmation}
+          >
+            Resend confirmation
+          </button>
         )}
         {error && (
           <p role="alert" className="notice">

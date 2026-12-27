@@ -74,6 +74,28 @@ def test_conversation_order_and_confirmation(client, fresh):
     assert event(cancelled, "order_status")["status"] == "CANCELLED"
 
 
+def test_chat_group_approval_and_status_do_not_replan(client, fresh, monkeypatch):
+    host = fresh()
+    dish = client.get("/api/restaurants", headers=host).json()["restaurants"][0]["dishes"][0]
+    first = send(client, host, action="add", dish_id=dish["id"])
+    cid = event(first, "conversation")["conversation_id"]
+    invite = client.post("/api/cart/invite", headers=host).json()["invite"]
+    assert client.post("/api/group/add", json={"invite": invite, "dish_id": dish["id"]}).is_success
+    preview = event(send(client, host, cid=cid, action="review"), "order_preview")
+
+    async def unexpected_plan(*args):
+        raise AssertionError("a direct order command must not replan the cart")
+
+    monkeypatch.setattr("app.agent.graph.plan", unexpected_plan)
+    assert not event(send(client, host, "Yes, but wait.", cid), "order_placed")
+    placed = event(send(client, host, "Yes, place it.", cid), "order_placed")
+    assert placed["total"] == preview["total"] == 2 * dish["price"]
+    for message in ("Track my order.", "Cancel my order."):
+        status = event(send(client, host, message, cid), "order_status")
+        assert status["order_id"] == placed["order_id"]
+    assert status["status"] == "CANCELLED"
+
+
 @pytest.mark.parametrize("provider", ["demo", "gemini"])
 def test_clarification_and_high_value_approval(client, fresh, provider, request):
     a = fresh(city="Pune", budget=400)

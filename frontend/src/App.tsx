@@ -8,13 +8,16 @@ function Application() {
   const { token, ready, signOut, recovering } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null),
     [error, setError] = useState(""),
+    [attempt, setAttempt] = useState(0),
     [loadedToken, setLoadedToken] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     setProfile(null);
     setError("");
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 45000);
     if (token)
-      api<Profile>("/api/profile", token)
+      api<Profile>("/api/profile", token, { signal: controller.signal })
         .then((p) => {
           if (live) {
             setProfile(p);
@@ -22,12 +25,19 @@ function Application() {
           }
         })
         .catch((e) => {
-          if (live) setError(e.message);
+          if (live)
+            setError(
+              e.name === "AbortError" || e instanceof TypeError
+                ? "The free server is taking longer than usual. Retry to load your profile."
+                : e.message,
+            );
         });
     return () => {
       live = false;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [token]);
+  }, [token, attempt]);
   if (!ready) return <main className="foundation">Loading…</main>;
   if (recovering) return <RecoveryScreen />;
   if (!token) return <AuthScreen />;
@@ -35,6 +45,14 @@ function Application() {
     return (
       <main className="foundation">
         <p role="alert">{error}</p>
+        <button
+          onClick={() => {
+            setError("");
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Retry
+        </button>
         <button onClick={signOut}>Sign out</button>
       </main>
     );

@@ -123,6 +123,8 @@ def test_host_budget_applies_to_guests(client, fresh):
         client, host, "add_to_cart", {"dish_id": dish["id"], "max_total": dish["price"]}
     )
     invite = client.post("/api/cart/invite", headers=host).json()["invite"]
+    menu = client.post("/api/group/menu", json={"invite": invite}).json()
+    assert menu["dishes"] == []
     res = client.post("/api/group/add", json={"invite": invite, "dish_id": dish["id"]})
     assert res.status_code == 409
     assert client.get("/api/cart", headers=host).json()["total"] == dish["price"]

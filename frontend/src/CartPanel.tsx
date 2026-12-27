@@ -63,6 +63,12 @@ export function CartPanel({
       ) : (
         <>
           <p className="cart-restaurant">{cart.restaurant_name}</p>
+          {typeof cart.constraints.max_total_paise === "number" && (
+            <p className="muted small">
+              Cart limit {money(cart.constraints.max_total_paise / 100)} ·
+              Applies to guests too
+            </p>
+          )}
           <InviteFriends
             token={token}
             until={cart.sharing_until}

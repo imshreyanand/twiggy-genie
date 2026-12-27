@@ -104,6 +104,13 @@ export function InviteFriends({
   );
 }
 
+function loadMenu(invite: string) {
+  return api<Menu>("/api/group/menu", undefined, {
+    method: "POST",
+    body: JSON.stringify({ invite }),
+  });
+}
+
 export function GroupOrder({ invite }: { invite: string }) {
   const [menu, setMenu] = useState<Menu | null>(null),
     [busy, setBusy] = useState(false),
@@ -112,10 +119,7 @@ export function GroupOrder({ invite }: { invite: string }) {
     [added, setAdded] = useState<Record<string, number>>({});
   useEffect(() => {
     let live = true;
-    api<Menu>("/api/group/menu", undefined, {
-      method: "POST",
-      body: JSON.stringify({ invite }),
-    })
+    loadMenu(invite)
       .then((m) => {
         if (live) {
           setMenu(m);
@@ -156,7 +160,20 @@ export function GroupOrder({ invite }: { invite: string }) {
       setInfo(dish.name + " added. The host will review your pick.");
     } catch (e) {
       setInfo((e as Error).message);
-      if ((e as { code?: string }).code === "INVITE_CLOSED") setClosed(true);
+      if ((e as { code?: string }).code === "INVITE_CLOSED") {
+        setClosed(true);
+        setBusy(false);
+        return;
+      }
+    }
+    // Other guests can change the remaining budget. Never replay the add.
+    try {
+      setMenu(await loadMenu(invite));
+    } catch (e) {
+      if ((e as { code?: string }).code === "INVITE_CLOSED") {
+        setClosed(true);
+        setInfo((e as Error).message);
+      }
     } finally {
       setBusy(false);
     }
@@ -179,7 +196,7 @@ export function GroupOrder({ invite }: { invite: string }) {
         !closed &&
         menu.dishes.map((d) => (
           <div className="shared-item" key={d.id}>
-          <DishIcon {...d} />
+            <DishIcon {...d} />
             <div>
               <strong>{d.name}</strong>{" "}
               {added[d.id] > 0 && (
@@ -206,7 +223,10 @@ export function GroupOrder({ invite }: { invite: string }) {
           </div>
         ))}
       {menu && !closed && !menu.dishes.length && (
-        <p>No compatible dishes are available right now.</p>
+        <p>
+          No more dishes fit the current cart. Ask the host to check the budget
+          and dietary preferences.
+        </p>
       )}
     </main>
   );

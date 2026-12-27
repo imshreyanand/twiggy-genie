@@ -71,7 +71,9 @@ def error_message(result):
 def affirmative(text):
     return bool(
         re.fullmatch(
-            r"(?:haan(?: ji)?|han ji|हाँ|हां|yes(?: please)?|yep|yeah|confirm(?: order)?|go ahead|place (?:it|the order)|ok(?:ay)?|i confirm|proceed)[\s.!]*",
+            r"(?:haan(?: ji)?|han ji|हाँ|हां|yes(?: please)?"
+            r"(?:,? (?:please )?(?:place (?:it|the order|my order)|confirm(?: order)?|go ahead))?|"
+            r"yep|yeah|confirm(?: order)?|go ahead|place (?:it|the order)|ok(?:ay)?|i confirm|proceed)[\s.!]*",
             text.lower().strip(),
         )
     )
@@ -149,6 +151,21 @@ async def interpret(state: Turn):
         return state
     if action == "review":
         state["intent"] = Intent(action="review")
+        return state
+    # Resolve direct status requests without waiting on model latency during
+    # the simulator's cancellation window. Keep ID selection in execute().
+    if not pending and context.get("last_order_id"):
+        command = message.lower().strip().rstrip(".!?")
+        if command in {
+            "track my order", "track order", "where is my order", "order status"
+        }:
+            state["intent"] = Intent(action="track")
+            return state
+        if command in {"cancel my order", "cancel order", "please cancel my order"}:
+            state["intent"] = Intent(action="cancel")
+            return state
+    if pending and re.match(r"^(?:yes|confirm|place it)\b", message.strip(), re.I):
+        state["reply"] = "Please confirm the preview with yes, or describe the cart change separately."
         return state
     try:
         intent, usage = await plan(message, cart, state["profile"], context)

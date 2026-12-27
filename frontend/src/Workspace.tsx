@@ -463,6 +463,7 @@ export default function Workspace({
   }
   async function edit(body: Edit) {
     if (working) return;
+    setWorking(true);
     setError("");
     try {
       const result = await api<Cart>("/api/cart/items", token, {
@@ -472,7 +473,18 @@ export default function Workspace({
       setCart(result);
       setPreview(null);
     } catch (e) {
-      setError((e as Error).message);
+      // The server may have committed a quantity change before the network failed.
+      if (e instanceof TypeError) {
+        setPreview(null);
+        setError(
+          "Connection lost. Check the cart before trying the edit again.",
+        );
+        await refreshCart().catch(() =>
+          setError("Reconnect and reload to verify your cart before ordering."),
+        );
+      } else setError((e as Error).message);
+    } finally {
+      setWorking(false);
     }
   }
   function previewDish(dish: Dish) {
