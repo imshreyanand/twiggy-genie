@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from .config import settings, ROOT
 
@@ -28,6 +29,12 @@ def make_engine(url: str):
             connection.execute("PRAGMA foreign_keys=ON")
 
         return engine
+    parsed = make_url(url)
+    if (parsed.host or "").endswith(".pooler.supabase.com"):
+        # Leave room for a rolling deployment and Supabase's own services.
+        return create_engine(
+            url, pool_size=3, max_overflow=2, pool_pre_ping=True, pool_recycle=300
+        )
     return create_engine(url, pool_pre_ping=True)
 
 

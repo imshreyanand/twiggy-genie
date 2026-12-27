@@ -7,9 +7,8 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: twiggy-genie-db
-          property: connectionString
+        # Session pooler URL for the app schema. Managed as a Render secret.
+        sync: false
       - key: EVAL_TOKEN_SIGNING_SECRET
         generateValue: true
       - key: SUPABASE_URL
@@ -24,7 +23,3 @@ services:
         sync: false
       - key: DEMO_AGENT
         value: "false"
-
-databases:
-  - name: twiggy-genie-db
-    plan: free
