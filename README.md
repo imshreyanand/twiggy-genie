@@ -72,7 +72,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use **Explore with a demo p
 
 Set the project’s **Authentication → URL Configuration** site URL to the app origin. For local development, allow both `http://127.0.0.1:5173/` and `http://localhost:5173/`. Use the Supabase publishable key for `VITE_SUPABASE_ANON_KEY`. The API retrieves the asymmetric public signing keys from the configured project. Keep server credentials and local environment files out of Git.
 
-Keep email confirmation enabled. [Supabase’s built-in sender](https://supabase.com/docs/guides/auth/auth-smtp) limits confirmation and reset emails to project team addresses. For public registration, configure a custom SMTP provider. To verify the full flow, create an account, follow the email link, save preferences, refresh the page, sign out and sign back in. Verify that your saved profile is restored.
+Keep email confirmation enabled. [Supabase’s built-in sender](https://supabase.com/docs/guides/auth/auth-smtp) limits confirmation and reset emails to project team addresses. The hosted app uses Brevo Free for public signup. In Supabase **Authentication → SMTP Settings**, use the verified sender, `smtp-relay.brevo.com`, port `587`, the SMTP login and a dedicated SMTP key. Store the key only in Supabase. For a different sender, use a verified address and update the signup notice if delivery is restricted. To verify the full flow, create an account, follow the email link, save preferences, refresh the page, sign out and sign back in. Verify that your saved profile is restored.
 
 ## Required judge contract
 

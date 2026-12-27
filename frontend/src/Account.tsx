@@ -57,7 +57,7 @@ export function AuthScreen() {
       });
       if (error) throw error;
       setNotice(
-        "Confirmation requested. Check your inbox and spam folder. Email delivery is limited on this demo.",
+        "Confirmation requested. Check your inbox and spam folder for the latest link.",
       );
     } catch (e) {
       setError((e as Error).message);
@@ -97,7 +97,7 @@ export function AuthScreen() {
           setPassword("");
           setConfirmationEmail(email.trim());
           setNotice(
-            "Check your inbox for a confirmation link. If you already registered, sign in or reset your password. Email delivery is limited on this demo.",
+            "Check your inbox and spam folder for the confirmation link. Already registered? Sign in or reset your password.",
           );
         }
       } else {
@@ -145,9 +145,8 @@ export function AuthScreen() {
           <form onSubmit={submit}>
             {mode === "signup" && (
               <p className="muted small">
-                Email confirmation is required. Delivery is limited to project
-                team addresses with the current email provider. You can also
-                explore with a demo profile.
+                Open the link in your email to confirm your account. You can
+                also explore with a demo profile.
               </p>
             )}
             <label>
