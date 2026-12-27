@@ -38,8 +38,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setToken(session?.access_token || sessionStorage.getItem("twiggy-demo"));
-      if (_event === "PASSWORD_RECOVERY") setRecovering(true);
+      // A password login in a different tab must not replace an active demo cart.
+      const demoToken = sessionStorage.getItem("twiggy-demo");
+      setToken(demoToken || session?.access_token || null);
+      if (_event === "PASSWORD_RECOVERY") {
+        sessionStorage.removeItem("twiggy-demo");
+        setToken(session?.access_token ?? null);
+        setRecovering(true);
+      }
       setReady(true);
     });
     return () => subscription.unsubscribe();
@@ -65,9 +71,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const signOut = async () => {
     setRecovering(false);
+    const wasDemo = Boolean(sessionStorage.getItem("twiggy-demo"));
     sessionStorage.removeItem("twiggy-demo");
     setToken(null);
-    if (supabase) await supabase.auth.signOut();
+    if (supabase && !wasDemo) await supabase.auth.signOut({ scope: "local" });
   };
   return (
     <Context.Provider

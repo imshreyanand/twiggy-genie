@@ -20,7 +20,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { api, API, readEvents } from "./api";
+import { api, ApiError, API, readEvents } from "./api";
 import { Profile, ProfileForm } from "./Account";
 import { Cart, Dish, Edit, Order, Preview, Restaurant, money } from "./types";
 import { FoodStage, DishCard } from "./Food";
@@ -257,10 +257,15 @@ export default function Workspace({
         setShowHistory(false);
         navigate("/chat/" + id);
       } catch (e) {
+        // A saved link may belong to a previous account or an expired demo.
+        if (e instanceof ApiError && e.code === "NOT_FOUND" && !active) {
+          navigate("/", { replace: true });
+          return;
+        }
         setError((e as Error).message);
       }
     },
-    [token, navigate],
+    [token, navigate, active],
   );
   useEffect(() => {
     api<{ ai_mode: string }>("/api/config")
