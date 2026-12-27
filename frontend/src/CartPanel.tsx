@@ -72,7 +72,7 @@ export function CartPanel({
           <div className="cart-rows">
             {cart.items.map((i) => (
               <div className="cart-row" key={i.dish_id}>
-                <DishIcon name={i.name} />
+                <DishIcon name={i.name} id={i.dish_id} />
                 <div>
                   <strong>{i.name}</strong>
                   <p className="muted small">{money(i.unit_price)} each</p>

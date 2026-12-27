@@ -4,6 +4,8 @@ Twiggy Genie is a Python-first conversational food-ordering application for Indi
 
 [Open Twiggy Genie](https://twiggy-genie-six-beta.vercel.app) · [API health](https://twiggy-genie-api-qeyu.onrender.com/health) · [Public MCP server](https://twiggy-genie-api-qeyu.onrender.com/mcp) (bearer token required)
 
+Select a dish thumbnail or a menu or recommendation card to preview it in **What's on your plate?** The 112 AI-generated food images are illustrative. The [photo selector](frontend/src/dishPhotos.ts) matches catalog names to local WebP files and rotates alternate shots for repeated dishes.
+
 ## Try the bonus features
 
 Open **Explore with a demo profile** and start a new chat. The demo profile uses the hosted Gemini planner when the API is in Gemini mode.

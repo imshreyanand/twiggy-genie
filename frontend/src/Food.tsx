@@ -11,14 +11,21 @@ import {
 } from "lucide-react";
 import { Dish, money, Restaurant } from "./types";
 import { api } from "./api";
-export function DishIcon({ dish, name }: { dish?: Dish; name?: string }) {
-  const text = dish?.name || name || "";
-  return text.toLowerCase().includes("dosa") ? (
-    <img
-      className="dish-icon"
-      src="/images/dosa-hero.png"
-      alt="Illustrative masala dosa"
-    />
+import {
+  dishPhoto,
+  plateChoices,
+  withPhotos,
+  type PicturedDish,
+} from "./dishPhotos";
+
+export function DishIcon({
+  name,
+  id,
+  photo,
+}: Pick<PicturedDish, "name" | "id" | "photo">) {
+  const src = photo ?? dishPhoto(name, id);
+  return src ? (
+    <img className="dish-icon" src={src} alt="" loading="lazy" />
   ) : (
     <div className="dish-icon dish-placeholder" aria-hidden>
       <Utensils size={20} strokeWidth={1.6} />
@@ -27,16 +34,25 @@ export function DishIcon({ dish, name }: { dish?: Dish; name?: string }) {
 }
 export function DishCard({
   dish,
+  onSelect,
   onAdd,
   disabled = false,
 }: {
   dish: Dish;
+  onSelect: (d: Dish) => void;
   onAdd: (d: Dish) => void;
   disabled?: boolean;
 }) {
   return (
     <article className="dish-card">
-      <DishIcon dish={dish} />
+      <button
+        type="button"
+        className="dish-preview"
+        aria-label={"Preview " + dish.name + " from " + dish.restaurant_name}
+        onClick={() => onSelect(dish)}
+      >
+        <DishIcon {...dish} />
+      </button>
       <div className="dish-info">
         <strong>{dish.name}</strong>
         <span className="muted small">{dish.restaurant_name}</span>
@@ -71,17 +87,27 @@ export function DishCard({
 }
 export function FoodStage({
   dishes,
+  selection,
+  onSelect,
   onAdd,
   onQuick,
   token,
 }: {
   dishes: Dish[];
+  selection: PicturedDish | null;
+  onSelect: (d: Dish) => void;
   onAdd: (d: Dish) => void;
   onQuick: (q: string) => void;
   token: string;
 }) {
-  const [selectedId, setSelectedId] = useState<string | undefined>();
-  const selected = dishes.find((d) => d.id === selectedId) || dishes[0];
+  const choices = plateChoices(dishes);
+  const selected = selection ?? choices[0];
+  const photo =
+    selected?.photo ?? (selected && dishPhoto(selected.name, selected.id));
+  if (selected && !choices.some((d) => d.id === selected.id)) {
+    choices.splice(5, 1);
+    choices.unshift(selected);
+  }
   const [menuId, setMenuId] = useState<string | null>(null);
   return (
     <>
@@ -105,11 +131,14 @@ export function FoodStage({
           </button>
         </div>
         <div className="stage-plate">
-          <img
-            src="/images/dosa-hero.png"
-            alt="Illustrative overhead plate of masala dosa and chutneys"
-          />
-          <span>Kitchen inspiration · masala dosa</span>
+          {photo && selected ? (
+            <>
+              <img src={photo} alt={selected.name} />
+              <span>Illustrative photo</span>
+            </>
+          ) : (
+            <Utensils size={64} aria-hidden />
+          )}
         </div>
         <div className="stage-selection">
           <p className="eyebrow">EXPLORE TODAY</p>
@@ -144,18 +173,18 @@ export function FoodStage({
             </p>
           )}
         </div>
-        {dishes.length > 0 && (
+        {choices.length > 0 && (
           <div className="dish-strip">
-            {dishes.slice(0, 6).map((d) => (
+            {choices.map((d) => (
               <button
                 aria-pressed={d.id === selected?.id}
                 key={d.id}
                 className={
                   "dish-thumb " + (d.id === selected?.id ? "chosen" : "")
                 }
-                onClick={() => setSelectedId(d.id)}
+                onClick={() => onSelect(d)}
               >
-                <DishIcon dish={d} />
+                <DishIcon {...d} />
                 <span>{d.name}</span>
               </button>
             ))}
@@ -167,6 +196,10 @@ export function FoodStage({
           restaurantId={menuId}
           token={token}
           onClose={() => setMenuId(null)}
+          onSelect={(d) => {
+            setMenuId(null);
+            onSelect(d);
+          }}
           onAdd={(d) => {
             onAdd(d);
             setMenuId(null);
@@ -181,11 +214,13 @@ function MenuDialog({
   restaurantId,
   token,
   onClose,
+  onSelect,
   onAdd,
 }: {
   restaurantId: string;
   token: string;
   onClose: () => void;
+  onSelect: (d: Dish) => void;
   onAdd: (d: Dish) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
@@ -232,8 +267,8 @@ function MenuDialog({
         </p>
       ) : menu ? (
         <div className="menu-grid">
-          {menu.dishes.map((d) => (
-            <DishCard key={d.id} dish={d} onAdd={onAdd} />
+          {withPhotos(menu.dishes).map((d) => (
+            <DishCard key={d.id} dish={d} onSelect={onSelect} onAdd={onAdd} />
           ))}
         </div>
       ) : (

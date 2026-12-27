@@ -1,3 +1,4 @@
+import { DishIcon } from "./Food";
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, Clock, Plus } from "lucide-react";
 import { api } from "./api";
@@ -214,6 +215,7 @@ export function TimelyPicks({
           onClick={() => add(d)}
           aria-label={"Add " + d.name + " from " + d.restaurant_name}
         >
+          <DishIcon {...d} />
           <span>
             {d.name}
             <small>

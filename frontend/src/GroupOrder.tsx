@@ -1,3 +1,4 @@
+import { DishIcon } from "./Food";
 import { useEffect, useState } from "react";
 import { Copy, Plus, Users, Check, Link2Off } from "lucide-react";
 import { api } from "./api";
@@ -178,6 +179,7 @@ export function GroupOrder({ invite }: { invite: string }) {
         !closed &&
         menu.dishes.map((d) => (
           <div className="shared-item" key={d.id}>
+          <DishIcon {...d} />
             <div>
               <strong>{d.name}</strong>{" "}
               {added[d.id] > 0 && (

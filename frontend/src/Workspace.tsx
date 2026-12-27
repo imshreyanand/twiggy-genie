@@ -1,3 +1,4 @@
+import { withPhotos, type PicturedDish } from "./dishPhotos";
 import { useVoice, TimelyPicks } from "./GenieExtras";
 import { useCallback, useEffect, useRef, useState, FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -58,12 +59,14 @@ function normalizeEntries(entries: Entry[]): Entry[] {
 }
 function EntryView({
   item,
+  onSelect,
   onAdd,
   orders,
   onOrder,
   working,
 }: {
   item: Entry;
+  onSelect: (dish: Dish) => void;
   onAdd: (d: Dish) => void;
   orders: Record<string, Order>;
   onOrder: (id: string) => void;
@@ -104,8 +107,14 @@ function EntryView({
   if (type === "recommendations")
     return (
       <div className="recommendations">
-        {(data.dishes as Dish[]).slice(0, 6).map((d) => (
-          <DishCard key={d.id} dish={d} disabled={working} onAdd={onAdd} />
+        {withPhotos((data.dishes as Dish[]).slice(0, 6)).map((d) => (
+          <DishCard
+            key={d.id}
+            dish={d}
+            onSelect={onSelect}
+            disabled={working}
+            onAdd={onAdd}
+          />
         ))}
       </div>
     );
@@ -147,6 +156,7 @@ export default function Workspace({
       : "genie";
   const [cart, setCart] = useState<Cart | null>(null),
     [dishes, setDishes] = useState<Dish[]>([]),
+    [selection, setSelection] = useState<PicturedDish | null>(null),
     [recommendations, setRecommendations] = useState<Dish[]>([]),
     [favorites, setFavorites] = useState<Dish[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]),
@@ -237,6 +247,7 @@ export default function Workspace({
         );
         setActive(id);
         setMessages(normalizeEntries(data.messages));
+        setSelection(null);
         setRecommendations(
           data.messages
             .filter((e) => e.event?.type === "recommendations")
@@ -261,13 +272,13 @@ export default function Workspace({
     refreshCart().catch((e) => setError(e.message));
     refreshConversations().catch((e) => setError(e.message));
     refreshPreferences();
+    setSelection(null);
     api<{ restaurants: Restaurant[] }>(
       "/api/restaurants?max_price=" + profile.budget + "&limit=5",
       token,
     )
       .then((data) => {
-        if (live)
-          setDishes(data.restaurants.flatMap((r) => r.dishes).slice(0, 8));
+        if (live) setDishes(data.restaurants.flatMap((r) => r.dishes));
       })
       .catch((e) => setError(e.message));
     return () => {
@@ -337,6 +348,7 @@ export default function Workspace({
     setActive(null);
     setMessages([]);
     setPreview(null);
+    setSelection(null);
     setRecommendations([]);
     setError("");
     navigate("/");
@@ -374,7 +386,10 @@ export default function Workspace({
     }
     if (type === "order_status")
       setOrders((old) => ({ ...old, [data.order_id]: data }));
-    if (type === "recommendations") setRecommendations(data.dishes);
+    if (type === "recommendations") {
+      setSelection(null);
+      setRecommendations(data.dishes);
+    }
     if (type === "error") {
       setError(data.message);
       return;
@@ -460,7 +475,12 @@ export default function Workspace({
       setError((e as Error).message);
     }
   }
+  function previewDish(dish: Dish) {
+    setSelection(dish);
+    document.querySelector(".food-stage")?.scrollIntoView({ block: "nearest" });
+  }
   function add(dish: Dish) {
+    setSelection(dish);
     send("", "add", dish);
   }
   useEffect(() => {
@@ -647,6 +667,8 @@ export default function Workspace({
                 </button>
               </div>
               <FoodStage
+                selection={selection}
+                onSelect={setSelection}
                 token={token}
                 dishes={recommendations.length ? recommendations : dishes}
                 onAdd={add}
@@ -655,10 +677,11 @@ export default function Workspace({
               {favorites.length > 0 && messages.length === 0 && (
                 <section className="favorite-strip">
                   <h3>Your usual?</h3>
-                  {favorites.slice(0, 2).map((d) => (
+                  {withPhotos(favorites.slice(0, 2)).map((d) => (
                     <DishCard
                       key={d.id}
                       dish={d}
+                      onSelect={previewDish}
                       onAdd={add}
                       disabled={working}
                     />
@@ -713,6 +736,7 @@ export default function Workspace({
                     <EntryView
                       key={index}
                       item={entry}
+                      onSelect={previewDish}
                       onAdd={add}
                       orders={orders}
                       onOrder={openOrder}
