@@ -1,0 +1,115 @@
+{
+  "first_pass": {
+    "executed": 50,
+    "passed": 41,
+    "failed_ids": [
+      36,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "constraint_violations": 0,
+    "service_errors": 9,
+    "average_latency_s": 40.886,
+    "average_tools": 2.96,
+    "input_tokens": null,
+    "output_tokens": null
+  },
+  "attempts": [
+    {
+      "source": "gemini-live-50-first.json",
+      "summary": {
+        "executed": 50,
+        "passed": 41,
+        "failed_ids": [
+          36,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "constraint_violations": 0,
+        "service_errors": 9,
+        "average_latency_s": 40.886,
+        "average_tools": 2.96,
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    },
+    {
+      "source": "gemini-live-50-retry.json",
+      "summary": {
+        "executed": 9,
+        "passed": 6,
+        "failed_ids": [
+          36,
+          42,
+          43
+        ],
+        "constraint_violations": 0,
+        "service_errors": 3,
+        "average_latency_s": 36.67,
+        "average_tools": 1.44,
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    },
+    {
+      "source": "gemini-live-50-final.json",
+      "summary": {
+        "executed": 3,
+        "passed": 3,
+        "failed_ids": [],
+        "constraint_violations": 0,
+        "service_errors": 0,
+        "average_latency_s": 66.151,
+        "average_tools": 4.33,
+        "input_tokens": 2740,
+        "output_tokens": 117
+      }
+    }
+  ],
+  "after_retests": {
+    "executed": 50,
+    "passed": 50,
+    "failed_ids": [],
+    "constraint_violations": 0,
+    "service_errors": 0,
+    "average_latency_s": 50.158,
+    "average_tools": 3.48,
+    "input_tokens": 45565,
+    "output_tokens": 2182
+  },
+  "organizer_after_retests": {
+    "executed": 40,
+    "passed": 40,
+    "failed_ids": [],
+    "constraint_violations": 0,
+    "service_errors": 0,
+    "average_latency_s": 49.447,
+    "average_tools": 3.65,
+    "input_tokens": 36407,
+    "output_tokens": 1785
+  },
+  "additional_after_retests": {
+    "executed": 10,
+    "passed": 10,
+    "failed_ids": [],
+    "constraint_violations": 0,
+    "service_errors": 0,
+    "average_latency_s": 53.002,
+    "average_tools": 2.8,
+    "input_tokens": 9158,
+    "output_tokens": 397
+  },
+  "total_attempts": 62
+}

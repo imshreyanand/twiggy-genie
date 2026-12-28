@@ -2,7 +2,7 @@
 
 **Last updated:** December 27, 2026<br>
 **Current milestone:** Production deployment verified. Final submission checks in progress.<br>
-**Remaining:** T04 (password session), T15 (chat tracking and cancellation), T24 (final regression and submission).<br>
+**Remaining:** Final judge-facing smoke check and submission before links lock.<br>
 **Repository:** [imshreyanand/twiggy-genie](https://github.com/imshreyanand/twiggy-genie)  
 **Local preview:** [http://127.0.0.1:5173](http://127.0.0.1:5173) while development services are running.
 
@@ -25,9 +25,9 @@
 | T01 | Backend and repository foundation | Complete locally — health, database, Alembic, dependency/test setup. |
 | T02 | Frontend foundation and visual system | Complete locally — responsive browser check and production build. |
 | T03 | User authentication, profile and evaluator token | Complete locally — fresh test tokens and normal-user signature/claim verification using test Supabase settings. |
-| T04 | Signup, login and profile screens | In progress — implemented; demo/profile tested. The dedicated Supabase project is configured for hosted Auth. Hosted signup, email verification, first sign-in and saved profile verified. Fresh password sign-in, session restoration and logout pending. |
+| T04 | Signup, login and profile screens | Verified live — email signup, email confirmation, password login, session restore and logout on Vercel. |
 | T05 | Authenticated remote MCP transport | Complete locally — official MCP SDK HTTP client and invalid bearer checks. |
-| T06 | Seed catalog, restaurant search and menus | Complete locally — 120/3,000 original IDs, idempotent PG seed, search/ETA tests. |
+| T06 | Seed catalog, restaurant search and menus | Verified live — combined search, prices, restaurant rating, ETA and city switching across all six supported cities. |
 | T07 | Food discovery and recommendation components | Complete locally — browser-tested menu, images, discovery and ineligible dish display. |
 | T08 | Safe cart management and edits | Complete locally — exact totals, isolation, restrictions, rollback and concurrent add tests. |
 | T09 | Live cart panel and cart interactions | Complete locally — real cart and checkout state in browser; edits backed by tested API. |
@@ -36,16 +36,16 @@
 | T12 | Order history and tracking screens | Complete locally — browser history, details, cancellation and live status verified. |
 | T13 | Full external MCP and safety integration check | Verified locally and on [public MCP](https://twiggy-genie-api-qeyu.onrender.com/mcp) with the official SDK. All eight tools passed. |
 | T14 | LangGraph chat, discovery and multi-turn cart edits | Live verified — vague request clarified, serving count changed to two and retained on a milder replacement. |
-| T15 | Agent approval, placement, tracking and cancellation | Production approval verified above ₹2,000. Keep conversational tracking and cancellation on the final regression checklist. |
+| T15 | Agent approval, placement, tracking and cancellation | Verified live — natural-language checkout with consent, status lookup and cancellation. Verified group totals and approval replay safety. |
 | T16 | Genie chat interface and streaming tool trace | Complete locally — browser streaming and restored traces. |
 | T17 | Checkout confirmation and order-in-chat experience | Complete locally — visible exact preview, both approval stages, order card and emptied cart. |
-| T18 | Automated evaluation runner and baseline results | Verified live — [39/40 on the first attempt](evals/results/gemini-public-first.json), [40/40 after one retry](evals/results/gemini-public-retries.json). No observed constraint violations. |
+| T18 | Automated evaluation runner and baseline results | [Live suite](evals/results/gemini-live-50-summary.json) — 41/50 initially and 50/50 after targeted retests. |
 | T19 | Preference memory from past orders | Complete locally — completed-order suggestion and opt-out/isolation tests. |
 | T20 | Preference suggestions and settings | Complete locally — browser showed eligible prior-order favorite. |
 | T21 | Live order event stream | Complete locally — HTTP SSE smoke delivered PLACED → ACCEPTED and reconnect returned CANCELLED. |
 | T22 | Live order updates in chat and tracking | Complete locally — browser order statuses updated without manual refresh. |
 | T23 | Deployment and live configuration | Verified on Render Free, Supabase Free (private schema, TLS session pooler) and Vercel Hobby. |
-| T24 | Final live regression, evals, polish and submission preparation | In progress — local regression, lint, build, redacted demo report and README complete; public app and API verified. Final submission pending. |
+| T24 | Final live regression, evals, polish and submission preparation | Regression and submission documentation complete. Final submission is up to the entrant. |
 
 ## Known issues / external prerequisites
 
@@ -79,12 +79,13 @@
 | 2026-12-26 | Hosted Gemini | gemini-3.5-flash-lite passed 39/40 on Render. Only intent 7 returned AGENT_ERROR. One retry passed. Both 4 and 5 passed first try. First-pass mean latency 5.426 s and mean tool calls 3.70. |
 | 2026-12-27 | Gemini service recovery | Render deployed the bounded planner retries on Free. Reproduced a transient 503 with the SDK mock transport and verified a single cart edit and no premature placement. All 40 tests passed with PostgreSQL. Live intents 4, 5 and 7 passed, including the second approval. A milder substitute kept both servings. |
 | 2026-12-27 | Dish photos | Matched 3,000 catalog entries to local WebP images and verified distinct dosa images within each restaurant. Live checks covered all six plate thumbnails, restaurant-menu previews and recommendations. |
+| 2026-12-27 | Submission check | Live MCP Inspector discovered eight tools with typed input and output. Checkout, tracking, cancellation and replay rejection passed. A separate chat run covered all 50 user intents across 62 attempts. |
 
 ## Next actions
 
-1. Verify signup with an external email address, password login, refresh, and logout on the hosted app. Check the Supabase email sender and redirect settings.
-2. Verify conversational order tracking and cancellation, then test a bonus feature on the public link.
-3. Submit the public GitHub URL, live frontend URL and three-line summary by December 27, 2026, 11:59 PM IST.
+1. Open the live demo in a private window, check API readiness and verify the public links before submitting.
+2. Enter the repository URL, web app URL and three-line description. Review the declaration yourself. The portal locks submitted links.
+3. Keep the service available through January 31. Monitor free quota and check database readiness during judging.
 
 ## Reference files
 

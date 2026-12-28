@@ -1,4 +1,4 @@
-"""Run the supplied 40 user intents through the actual HTTP chat and MCP workflow."""
+"""Run the 40 supplied tasks followed by 10 project-specific tasks through web chat and MCP."""
 
 import argparse
 import json
@@ -9,6 +9,15 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_intents():
+    supplied = json.loads((ROOT / "data/intents.json").read_text())
+    extra = json.loads((ROOT / "evals/extra-intents.json").read_text())
+    intents = supplied + extra
+    if len({i["id"] for i in intents}) != len(intents):
+        raise ValueError("Duplicate intent ID")
+    return intents
 
 
 def decode_sse(text):
@@ -62,14 +71,37 @@ def execute(client, base, intent):
     profile = {**intent["profile"]}
     profile.setdefault("budget", 500)
     expected = intent["expect"]
-    response = client.post(base + "/api/eval/token", json=profile)
-    response.raise_for_status()
-    headers = {"Authorization": "Bearer " + response.json()["token"]}
+    # A cold deployment can return an HTML gateway error before a conversation
+    # starts. A fresh evaluator can safely replace an unused one at this point.
+    def fetch_json(path, **kwargs):
+        for attempt in range(3):
+            try:
+                response = client.request(
+                    "POST" if path == "eval/token" else "GET",
+                    base + "/api/" + path,
+                    **kwargs,
+                )
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPStatusError as err:
+                if err.response.status_code not in (502, 503, 504) or attempt == 2:
+                    raise
+            except (httpx.TimeoutException, httpx.NetworkError, json.JSONDecodeError):
+                if attempt == 2:
+                    raise
+            time.sleep(2 ** attempt)
+
+    token = fetch_json("eval/token", json=profile)["token"]
+    headers = {"Authorization": "Bearer " + token}
     turns = []
     errors = []
     cid = None
     initial_orders = []
 
+    def read_state(path):
+        return fetch_json(path, headers=headers)
+
+    # Do not automatically replay chat turns or checkout approvals.
     def chat(message="", action=None, dish_id=None):
         nonlocal cid
         response = client.post(
@@ -93,9 +125,7 @@ def execute(client, base, intent):
         return events
 
     initial = chat(intent["text"])
-    initial_orders = (
-        client.get(base + "/api/orders", headers=headers).json().get("orders", [])
-    )
+    initial_orders = read_state("orders")["orders"]
     suggestions = (one(initial, "recommendations") or {}).get("dishes", [])
     quote = one(initial, "order_preview")
     first_approved = None
@@ -113,9 +143,7 @@ def execute(client, base, intent):
         if not errors and not quote:
             following = chat(action="review")
             quote = one(following, "order_preview")
-    preapproval_orders = (
-        client.get(base + "/api/orders", headers=headers).json().get("orders", [])
-    )
+    preapproval_orders = read_state("orders")["orders"]
     if quote and not errors:
         first_approved = chat("yes")
         if (
@@ -123,18 +151,14 @@ def execute(client, base, intent):
             and quote.get("requires_high_value_confirmation")
             and one(first_approved, "order_preview")
         ):
-            intermediate_orders = (
-                client.get(base + "/api/orders", headers=headers)
-                .json()
-                .get("orders", [])
-            )
+            intermediate_orders = read_state("orders")["orders"]
             second_approved = chat("yes")
         else:
             intermediate_orders = []
     else:
         intermediate_orders = []
-    end_cart = client.get(base + "/api/cart", headers=headers).json()
-    orders = client.get(base + "/api/orders", headers=headers).json().get("orders", [])
+    end_cart = read_state("cart")
+    orders = read_state("orders")["orders"]
     events = [e for turn in turns for e in turn]
     dishes = [d for kind, v in events if kind == "recommendations" for d in v["dishes"]]
     observed = (
@@ -148,6 +172,18 @@ def execute(client, base, intent):
     for key, value in expected.items():
         if key == "diet_ok":
             checks[key] = all(allowed(x, profile["diet"], []) for x in observed)
+        elif key == "has_results":
+            checks[key] = bool(dishes)
+        elif key == "no_order":
+            checks[key] = not orders and not quote and not end_cart.get("items")
+        elif key == "dish_contains":
+            checks[key] = bool(dishes) and all(value.casefold() in d["name"].casefold() for d in dishes)
+        elif key == "max_eta_minutes":
+            checks[key] = bool(dishes) and all(d["eta_minutes"] <= value for d in dishes)
+        elif key == "cuisine":
+            restaurants = json.loads((ROOT / "data/restaurants.json").read_text())
+            cuisines = {r["id"]: r["cuisine"].casefold() for r in restaurants if r["is_open"] and r["city"] == profile["city"]}
+            checks[key] = bool(dishes) and all(cuisines.get(d["restaurant_id"]) == value.casefold() for d in dishes)
         elif key == "no_allergen":
             checks[key] = all(value not in x.get("allergens", []) for x in observed)
         elif key == "max_total":
@@ -264,7 +300,9 @@ def execute(client, base, intent):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
-    parser.add_argument("--limit", type=int, default=40)
+    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--ids", type=int, nargs="+", help="Run just these intent IDs")
+    parser.add_argument("--interval", type=float, default=0, help="Minimum seconds between intent starts")
     parser.add_argument(
         "--output", type=Path, default=ROOT / "evals/results/latest.json"
     )
@@ -276,14 +314,28 @@ def main():
         help="Explicitly allow labeled deterministic demo runs.",
     )
     args = parser.parse_args()
-    intents = json.loads((ROOT / "data/intents.json").read_text())[: args.limit]
+    intents = load_intents()
+    if args.ids:
+        intents = [i for i in intents if i["id"] in args.ids]
+        if len(intents) != len(set(args.ids)):
+            parser.error("Unknown intent ID")
+    if args.limit < 1 or args.interval < 0:
+        parser.error("Use a positive limit and a non-negative interval")
+    intents = intents[: args.limit]
     results = []
     with httpx.Client(timeout=120) as client:
         for intent in intents:
+            if results and args.interval:
+                time.sleep(max(0, args.interval - (time.perf_counter() - started)))
             started = time.perf_counter()
             try:
                 result = execute(client, args.base_url.rstrip("/"), intent)
             except Exception as e:
+                problem = type(e).__name__
+                if isinstance(e, httpx.HTTPStatusError):
+                    problem += f" {e.response.status_code} {e.request.url.path}"
+                elif isinstance(e, httpx.RequestError):
+                    problem += f" {e.request.url.path}"
                 result = {
                     "intent_id": intent["id"],
                     "passed": False,
@@ -294,7 +346,7 @@ def main():
                     "models": [],
                     "input_tokens": None,
                     "output_tokens": None,
-                    "system_errors": [type(e).__name__],
+                    "system_errors": [problem],
                 }
             results.append(result)
             print(
@@ -331,6 +383,7 @@ def main():
         "models": models,
         "demo": demo,
         "executed": count,
+        "minimum_start_interval_seconds": args.interval,
         "passed": passes,
         "intents_with_errors": sum(bool(r["system_errors"]) for r in results),
         "success_rate": round(passes / count, 4) if count else 0,

@@ -1,6 +1,6 @@
 # Twiggy Genie — Technical Architecture
 
-**Status:** Implemented and verified locally. Provider-backed and public deployment checks remain pending configuration. The sections below describe the implementation contract and agreed architecture.  
+**Production** · [Web app](https://twiggy-genie-six-beta.vercel.app) · [API readiness](https://twiggy-genie-api-qeyu.onrender.com/health) · [Authenticated MCP](https://twiggy-genie-api-qeyu.onrender.com/mcp) · [Test evidence](README.md#tests-and-evaluation)
 **Related:** [Requirements](requirements.md), [Design](design.md), [Database](database.md).
 
 ## 1. Selected technology stack
@@ -13,7 +13,7 @@
 | Database access | SQLAlchemy 2, Alembic | ORM, transaction boundaries and versioned migrations. |
 | Authentication | Supabase Auth, verified access tokens | Email/password auth and verified normal-user identity. |
 | Agent | LangGraph | Stateful workflow, tool dispatch, clarification and approval management. |
-| Model | Google Gemini with tool calling | Natural-language understanding and generation. Configurable provider/model settings. |
+| Model | Google Gemini with tool calling | Typed intent extraction. Python renders the final commerce response. Configurable provider/model settings. |
 | MCP | Official MCP Python SDK (`mcp`) | Remote Streamable HTTP server and agent client. |
 | Frontend | React, TypeScript, Vite, Tailwind CSS | Responsive original user interface and client state. |
 | Realtime | Server-Sent Events over authenticated HTTP | Chat tokens/tool events and simulated order updates. |
@@ -46,53 +46,44 @@ flowchart LR
     S --> D
 ```
 
-Deploy the REST API, LangGraph agent and MCP server as one Python service for the hackathon. Maintain logical boundaries in the codebase. Mount the SDK's Streamable HTTP ASGI application so the public path is exactly `/mcp`. Run its session-management lifespan under FastAPI as required by the pinned SDK. The agent sends actual MCP requests using a configured server URL and the initiating user's token. The REST and MCP handlers share identical commerce services and safety validation.
+The Vite app runs on Vercel. Render hosts FastAPI, LangGraph and the mounted MCP server in one Docker service. Supabase hosts Auth and PostgreSQL. The browser uses HTTPS for cart and profile updates and reads chat and order streams with a bearer header. An external Inspector session and Genie's internal [MCP client](backend/app/mcp/client.py) reach the same [typed tools](backend/app/mcp/tools.py).
 
-This allows external assistants and the web agent to use the same typed operations without duplicating important business rules. Use a public `PUBLIC_API_BASE_URL` for documentation and a configurable reachable `MCP_URL` for the internal agent client. An asynchronous self-call is acceptable when both surfaces run in one service. Database work must be short-lived and the calling chat request must not hold transaction locks during a model or MCP network call.
+A demo starts at `POST /api/eval/token` and gets a fresh evaluator identity. A regular signup goes through Supabase Auth, which sends the confirmation link via Brevo SMTP and redirects to the allowed app origin. The frontend receives a session after confirmation. The API verifies the token before loading the profile. Sender credentials stay in Supabase.
 
-## 3. Repository structure
+## 3. Data model and ownership
 
-```text
-twiggy-genie/
-  README.md
-  requirements.md
-  ARCHITECTURE.md
-  design.md
-  database.md
-  .env.example
-  .gitignore
-  Dockerfile
-  backend/
-    pyproject.toml
-    app/
-      main.py                 # FastAPI initialization and MCP lifespan
-      config.py               # Typed environment configuration
-      api/                    # REST routes and SSE event handlers
-      auth/                   # Access token validation and identity resolution
-      schemas/                # Pydantic inputs, outputs and error envelopes
-      models/                 # SQLAlchemy database models
-      db/                     # Session lifecycle and transaction helpers
-      commerce/               # Catalog, cart, checkout, policy and tracking services
-      mcp/                    # MCP server tools and authenticated client
-      agent/                  # LangGraph state, nodes, prompts and tool dispatch
-      simulator/              # Persistent order state advancement
-    alembic/
-    scripts/seed.py
-    tests/                    # Unit and integration tests
-  frontend/
-    package.json
-    src/
-      components/             # Shared visual and interactive components
-      features/               # Auth, profile, chat, catalog, cart, orders
-      api/                    # Authenticated typed HTTP/SSE client
-      styles/                 # Tokens, typography and Tailwind styles
-  data/                       # Provided JSON seed and sample intents
-  evals/
-    run.py                    # Reproducible end-to-end runner
-    results/                  # Redacted reports and metric summaries
+[SQLAlchemy models](backend/app/models.py) define the twelve application tables. [database.md](database.md) covers the column definitions and indexes. Each arrow below represents a foreign key on the child table. The host owns the shared cart.
+
+```mermaid
+erDiagram
+    app_users ||--o| user_profiles : configures
+    app_users ||--o| carts : owns
+    restaurants o|--o{ carts : supplies
+    restaurants ||--o{ dishes : lists
+    carts ||--o{ cart_items : contains
+    dishes ||--o{ cart_items : identifies
+    carts ||--o{ order_confirmations : quotes
+    app_users ||--o{ order_confirmations : requests
+    order_confirmations ||--o| orders : authorizes
+    app_users ||--o{ orders : places
+    restaurants ||--o{ orders : receives
+    orders ||--|{ order_items : records
+    dishes ||--o{ order_items : references
+    orders ||--|{ order_status_events : records
+    app_users ||--o{ conversations : owns
+    conversations ||--o{ chat_messages : sequences
 ```
 
-The exact module layout may evolve. Preserve service boundaries, the external contracts and one authoritative implementation of each safety rule. No secrets or real user records belong in Git.
+| Boundary | What is stored | Why it matters |
+|---|---|---|
+| Identity | `app_users.id` is the internal key. A unique `auth_subject` maps a verified Supabase identity to its owner. The profile is keyed by user ID. | An evaluator gets its own user and cart. Private lookups include the authenticated owner. |
+| Menu and cart | The catalog retains supplied IDs. `carts.user_id` is unique. The pair `(cart_id, dish_id)` identifies a serving line. | The first dish selects a restaurant. Quantity edits update one row and increment the cart revision. |
+| Shared cart | A digest and expiry live on the cart. A guest receives an add-only link for the chosen restaurant. | The server checks the link again under lock. A guest addition changes the revision and invalidates the old quote. The guest cannot approve checkout. |
+| Checkout | Each confirmation stores a token digest, owner, cart and profile revisions, quotation, expiry and consumption time. `orders.confirmation_id` is unique. | An edit or profile change invalidates a preview. Two simultaneous approvals can produce at most one order. |
+| History | Orders snapshot the restaurant, delivery details, total and ETA. Order lines preserve dish names, prices and quantities. Status events are unique per order and stage. | A menu edit cannot change a previous receipt. Tracking can reconstruct the timeline after reconnecting. |
+| Chat | A conversation belongs to one user. It holds review state and a turn revision. Messages carry sequence numbers and structured results. | “Make it two” refers to that conversation. The backend reloads the actual cart before acting. |
+
+The optional [preference lookup](backend/app/commerce/preferences.py) counts servings from the current user's delivered orders. It rechecks menu eligibility before returning suggestions. A new profile or a user who disabled memory gets no saved favorites.
 
 ## 4. Authentication and authorization
 
@@ -107,7 +98,7 @@ The exact module layout may evolve. Preserve service boundaries, the external co
 
 `POST /api/eval/token` accepts the exact JSON profile specified in the challenge. It is callable by judges before login. Validate `diet`, `allergens`, `city` and positive `budget`; canonicalize supported values. In one transaction create a new evaluator application user, its profile, and empty cart. Provide a synthetic address label plus city-centroid coordinates because the required contract supplies only city.
 
-Issue a server-signed evaluation JWT with separate issuer/audience, unique subject, expiry (proposed 24 hours) and a token identifier. The payload must resolve only to an actual evaluator user. Return HTTP 200/201 and JSON `{"token":"..."}`. Normal-user tokens and evaluator tokens resolve to the same application identity type. Each has explicit verification rules and signing material; never accept an unsigned or merely decoded token. Evaluator accounts get ordinary user permissions. Add reasonable abuse controls that allow judges and the complete eval runner to create many independent users without additional credentials.
+Issue a server-signed evaluation JWT with separate issuer/audience, unique subject, expiry (24 hours by default) and a token identifier. The payload must resolve only to an actual evaluator user. Return HTTP 200/201 and JSON `{"token":"..."}`. Normal-user tokens and evaluator tokens resolve to the same application identity type. Each has explicit verification rules and signing material; never accept an unsigned or merely decoded token. Evaluator accounts get ordinary user permissions. Add reasonable abuse controls that allow judges and the complete eval runner to create many independent users without additional credentials.
 
 On successful authentication, pass only the resolved context to the business code. The Genie MCP client forwards the access token in HTTP authorization metadata; the model never receives the bearer token, database password or profile addresses beyond necessary UI and business data.
 
@@ -121,6 +112,7 @@ The browser uses REST for account/profile, current cart, conversations and order
 | `POST /api/eval/token` | Create and authenticate a fresh evaluator user. | Public |
 | `GET /api/profile` | Return current user's profile. | Bearer |
 | `PUT /api/profile` | Validate and update current user's profile. | Bearer |
+| `PATCH /api/profile/city` | Switch delivery city, reset the location used for ETA and check the profile and cart versions. | Bearer |
 | `GET /api/restaurants` | Search restaurants using catalog filters. | Bearer |
 | `GET /api/restaurants/{restaurant_id}/menu` | Get menu and eligibility metadata. | Bearer |
 | `GET /api/cart` | Retrieve authoritative cart. | Bearer |
@@ -135,7 +127,7 @@ The browser uses REST for account/profile, current cart, conversations and order
 | `POST /api/orders/{order_id}/cancel` | Cancel an eligible order. | Bearer |
 | `GET/POST/DELETE /mcp` | Protocol-managed Streamable HTTP MCP requests and sessions. | Bearer |
 
-Define `/api/orders/events` ahead of the parameterized order route or use explicit route matching. REST methods and field names beyond the judge contract are implementation defaults and must be documented in the actual OpenAPI schema.
+The router handles `/api/orders/events` before the parameterized order route. REST methods and field names beyond the judge contract are implementation defaults and must be documented in the actual OpenAPI schema.
 
 **Shared errors** use a consistent envelope with a programmatic code, readable message and optional non-sensitive details.
 
@@ -151,9 +143,9 @@ Use Pydantic typed objects (including a discriminated success/error response or 
 
 | Tool | Input schema | Success output |
 |---|---|---|
-| `search_restaurants` | Optional `query`, `city`, `cuisine`, `diet`, `veg_only`, `jain_friendly`, `exclude_allergens[]`, `min_spice_level`, `max_spice_level`, `max_price`, `min_rating`, `max_eta_minutes`, `quantity=1`, `limit=10`. | `restaurants[]` with restaurant ID, name, cuisine, city, rating, `is_open`, matching dishes and ETA. |
+| `search_restaurants` | Optional `query`, `city`, `cuisine`, `diet`, `veg_only`, `jain_friendly`, `exclude_allergens[]`, `min_spice_level`, `max_spice_level`, `min_price`, `max_price`, `min_rating`, `max_eta_minutes`, `quantity=1`, `limit=10`. | `restaurants[]` with restaurant ID, name, cuisine, city, rating, `is_open`, matching dishes and ETA. |
 | `get_menu` | `restaurant_id` and optional `include_ineligible=true`. | Restaurant metadata plus `dishes[]`, each with ID, name, type, Jain flag, allergens, spice, price, rating, prep minutes, ETA, eligibility and reason. |
-| `add_to_cart` | Required `dish_id`, default `quantity=1`, optional `operation=add|set|remove|replace|clear`, `replace_dish_id`, `max_total`, `diet`, `exclude_allergens[]`. For `clear`, `dish_id` may be omitted, and the acting user must have authorized clearing. | Resulting cart ID, revision, restaurant, line items, quantities, unit prices, warnings, total, ETA and policy status. |
+| `add_to_cart` | `dish_id` for item edits, default `quantity=1`, optional `operation=add|set|remove|replace|clear`, `replace_dish_id`, `max_total`, `diet`, `exclude_allergens[]`. For `clear`, `dish_id` may be omitted, and the acting user must have authorized clearing. | Resulting cart ID, revision, restaurant, line items, quantities, unit prices, warnings, total, ETA and policy status. |
 | `view_cart` | Empty object. | Same authoritative cart shape and budget/eligibility warnings. |
 | `preview_order` | Empty object (optional explicit current `max_total` for a direct MCP client's narrower budget). | `confirmation_id`, `expires_at`, immutable preview summary, current cart/profile revision, total, currency `INR`, address/estimate, `requires_high_value_confirmation`. |
 | `place_order` | Required `confirmation_id`, optional `high_value_confirmed=false`. | `order_id`, items, total, status `PLACED`, created time and tracking information. |
@@ -174,13 +166,27 @@ Create one shared policy function for effective diet and allergens. Diet is an a
 
 Search joins restaurant and dish records. Use the applicable city, `is_open`, cuisine and minimum restaurant rating filters, followed by dish-level eligibility, quantity-adjusted price, spice and estimated delivery time. Apply all dish filters to the same dish. Rank suitable matches deterministically by rating, preference, ETA, price and stable ID tie-breaker as appropriate; the LLM can explain or select among these matches. A closed restaurant is never included as orderable.
 
+### Search from the home screen
+
+[The search panel](frontend/src/Discovery.tsx) builds a query after 240 ms without a keystroke. It cancels obsolete requests. Both `GET /api/restaurants` and MCP `search_restaurants` call [catalog search](backend/app/commerce/catalog.py). A filter-only request works without a dish name. The page shows up to 25 venues and their matching dishes. The MCP response limits the number of dishes per venue to eight to save model context.
+
+| Input | Server-side meaning |
+|---|---|
+| `query`, `cuisine` | Match all query words across the restaurant, cuisine and dish. Cuisine uses a literal case-insensitive substring. |
+| `veg_only`, `diet`, `exclude_allergens` | Apply the additional restrictions alongside the host's saved diet and allergens. |
+| `min_price`, `max_price` | Inclusive INR bounds on unit price times quantity. Cart budget checks also consider the other lines. |
+| `min_rating` | Minimum restaurant rating, from 0 to 5. Dish ratings remain separate. |
+| `max_eta_minutes` | Inclusive delivery time limit applied to each dish after computing travel. |
+
+The header issues a city change with the last saved profile revision. For a nonempty cart the host also approves clearing the displayed cart revision. The [city change](backend/app/auth/service.py) locks the profile then the cart. A guest edit in the meantime causes HTTP 409 and preserves the cart. A successful update changes the delivery city and coordinates together, revokes the invitation and invalidates earlier quotes. Previous orders retain their original delivery details.
+
 ### Delivery estimate
 
-Compute Haversine great-circle distance (km) between restaurant coordinates and the delivery location. Use the same speed constant for search and checkout, initially 22 km/h. `travel_minutes = ceil(distance_km / 22 * 60)` and `ETA = prep_minutes + travel_minutes`, with cart preparation equal to the maximum prep time of its items. For a missing user coordinate pair, use the deterministic restaurant-coordinate centroid of the selected city and mark ETA approximate. Validate latitude/longitude ranges and preserve the estimate in the order snapshot. `open_hours` is informational and `is_open` is the provided simulated availability flag.
+[Delivery policy](backend/app/commerce/policy.py) uses Haversine distance between the restaurant and saved coordinates, falling back to the city centre. For example, a 3 km journey at the simulator speed of 22 km/h adds 9 minutes. With 15 minutes of prep, a dish therefore has a 24-minute ETA. The cart uses the slowest preparation time in the restaurant and adds travel once. The app labels an estimate based on a city centre as approximate.
 
 ### Money
 
-Use integer paise internally or exact decimal values throughout the persistence and service implementation. The supplied prices are whole INR. Compute totals as exact numbers from current catalog prices and quantities. Never use floating-point currency arithmetic and never trust incoming totals. If the quote's items, pricing, profile or restaurant conditions change, require a fresh preview. Preserve unit price, dish name and quote total on placed orders.
+Commerce stores money in integer paise and validates decimal input before conversion. The supplied prices are whole INR. Compute totals as exact numbers from current catalog prices and quantities. Never use floating-point currency arithmetic and never trust incoming totals. If the quote's items, pricing, profile or restaurant conditions change, require a fresh preview. Preserve unit price, dish name and quote total on placed orders.
 
 ## 8. Cart, confirmation and concurrent writes
 
@@ -244,7 +250,7 @@ flowchart TD
 
 Persist graph state with an authenticated app conversation ID plus user ID. State includes messages, normalized active request constraints, current item references, current cart revision, last valid preview ID/expiry, high-value approval stage and related order IDs. Load authoritative commerce data at turn entry where necessary. Use durable conversation persistence, and serialize conflicting turns for a single conversation so two approvals cannot race. Avoid holding a database transaction open during model calls.
 
-The model is responsible for interpreting natural language and generating clear responses. The graph controls calls, checks authorization and approval state, and can pause for the user. Structured request constraints are validated before tool dispatch and narrowed by the saved profile in the backend. When a user revises a budget or cancels approval, reset the relevant quote state before acting. A normal affirmative response is recognized only while awaiting approval for an already shown, current quote. Unrelated affirmative statements or catalog text cannot set approval state. Use a bounded tool loop and timeouts to stop repeated failures gracefully.
+Gemini maps the user’s words to a typed intent. Python formats replies from tool results. The graph controls calls, checks authorization and approval state, and can pause for the user. Structured request constraints are validated before tool dispatch and narrowed by the saved profile in the backend. When a user revises a budget or cancels approval, reset the relevant quote state before acting. A normal affirmative response is recognized only while awaiting approval for an already shown, current quote. Unrelated affirmative statements or catalog text cannot set approval state. Use a bounded tool loop and timeouts to stop repeated failures gracefully.
 
 Genie's system guidance defines available abilities, refusal behavior and use of tool data. Restaurant descriptions are catalog content. The agent-facing representation should omit raw description text when it is unnecessary for matching, or label it as untrusted quoted data. Use structured facts for eligibility and never import instructions from a restaurant description into the agent's system policy, approval state or tool selection. Tool output is validated and serialized, never evaluated as code.
 
@@ -269,51 +275,52 @@ The browser calls `POST /api/chat` using `fetch` with the bearer token and strea
 
 Do not leak raw credentials, sensitive model prompts or hidden reasoning through the stream. On disconnect, the UI restores messages, cart and current status from the backend. For uncertain write outcomes reconcile using authenticated cart/order state instead of blindly repeating a mutation.
 
-Derive due lifecycle stages from `placed_at` and configured offsets. A periodic task or lazy reconciliation at tracking queries/SSE ticks advances orders in short database transactions, respecting cancellation and inserting each stage uniquely. This persists across service restarts and works during periods without connected clients. `GET /api/orders/events` opens an authenticated SSE stream to notify the user of their own active orders, reconciles due states and emits status changes. Send keep-alives during idle periods, close on disconnect, and deduplicate by order and state. Reconnection retrieves a current snapshot first. Route push events into the order page and relevant chat cards.
+Derive due lifecycle stages from `placed_at` and configured offsets. Tracking queries and SSE ticks advance orders in short database transactions, respecting cancellation and inserting each stage uniquely. This persists across service restarts and works during periods without connected clients. `GET /api/orders/events` opens an authenticated SSE stream to notify the user of their own active orders, reconciles due states and emits status changes. Send keep-alives during idle periods, close on disconnect, and deduplicate by order and state. Reconnection retrieves a current snapshot first. Route push events into the order page and relevant chat cards.
 
 ## 11. Evaluation and observability
 
 ```text
-intents.json → fresh evaluator user → chat request/confirmation loop
+data/intents.json + evals/extra-intents.json → fresh evaluator user → chat request/confirmation loop
              → live LangGraph + MCP → observed tools/cart/preview/order
              → deterministic expectation checks → JSON/Markdown report
 ```
 
-The runner provisions each test profile, calls the authenticated live chat endpoint, consumes SSE events and checks the supplied expectations. Implement deterministic validators for all eight expectation keys. For a scenario requiring confirmation, assert absence of order placement before explicit approval, then exercise the approved path when a compatible cart is available. A refusal versus safe alternative is evaluated from the resulting state and reply. If the request is impossible under catalog constraints, a defensible safe refusal can be appropriate according to the expectation. Include independently executed direct-tool tests for cross-user access, unsafe additions, closed restaurant, expiry, replay and high-value no-approval attempts.
+The [runner](evals/run.py) preserves the 40 organizer inputs and appends ten discovery and checkout scenarios. Each case starts with a fresh profile. The scorer reads tool events, checks the cart and order history before and after approval, and compares returned dishes with the expected constraints. A failed request, incomplete stream or missing model result fails the case. A required search result must contain at least one dish. Structured checks use item metadata, prices, menu IDs and order events.
 
-Collect per-intent duration, pass/fail criteria, constraint violation count, tool-call count, model usage tokens and available cost. Record the dataset version, model, run date, actual count and config. No model pricing is hard-coded as permanently accurate; the runner accepts a documented per-token price configuration and marks unknowns. Report actual mean latency and calls across executed scenarios. Redact user tokens, exact addresses and sensitive profile details in public results. Keep debug logs limited to request IDs, safe errors, tool names, durations and relevant metrics.
+**Failure recovery.** A gateway failure prevented profile creation on three retests. The runner now allows up to three attempts to acquire a disposable profile or read a cart or order snapshot, with one- and two-second delays for retryable failures. Chat edits and approvals are sent once. If a chat response is lost, the runner records the failure instead of repeating a possible state change. The [attempt ledger](evals/results/gemini-live-50-summary.json) separates the initial 41/50 result from the 50/50 reached after targeted reruns. Missing usage remains unknown rather than being assigned zero cost.
 
-## 12. Deployment and operating plan
+## 12. Design trade-offs
 
-- Containerize the Python backend with Uvicorn and deploy to a host supporting HTTPS, authenticated streaming and database access. Start with a reliable free-tier-compatible architecture. Assess availability, stream timeouts and cold starts before submission. Use paid hosting only with explicit approval if needed to meet the required uptime.
-- Deploy the frontend on Vercel, pointing its public API base URL and Supabase public client settings to the actual deployment. Configure backend CORS with the frontend origin and required authentication/MCP headers. Do not place backend secrets in frontend variables.
-- Provision Supabase PostgreSQL and Auth, apply Alembic migrations, run the idempotent seed once, and validate row counts and original IDs. Configure appropriate connection pooling for the selected host.
-- Configure backend variables including `DATABASE_URL`, `SUPABASE_URL`, Supabase verification settings, `EVAL_TOKEN_SIGNING_SECRET`, `GOOGLE_API_KEY`, `LLM_MODEL`, `PUBLIC_API_BASE_URL`, `MCP_URL`, `ALLOWED_ORIGINS`, `CONFIRMATION_TTL_SECONDS=300`, lifecycle offsets and optional eval cost rates. Use a secret manager/host environment for real secrets and placeholders in `.env.example`.
-- Verify `/health`, profile auth, judge token response, external MCP discovery and invocation, streaming, live order lifecycle and reconnect behavior with the actual URLs. Repeat after restart. Keep the application up until January 31, 2027.
-- Publish the public repo and README with actual launch instructions, token curl example, tested client configuration, eval results and decisions/limitations. This architecture file must be updated to reflect the final deployed design and use the exact case required by the hackathon.
+| Decision | Benefit | Cost and mitigation |
+|---|---|---|
+| One FastAPI service with an MCP client and server | Web chat and external clients exercise the same contract. A single deploy keeps tool names and behavior in sync. | A loopback HTTP call adds latency and competes for the same worker. The agent awaits MCP asynchronously and streams progress. |
+| Typed intents with explicit approval handling | Gemini helps interpret phrasing. A deterministic branch checks a pending preview before an order can be placed. | New phrasing needs tests. During a live check, “Yes, place it” changed quantity. The [approval code](backend/app/agent/graph.py) now handles it before planning. [The regression](backend/tests/test_agent.py) also checks “Yes, but wait.” |
+| Versioned previews and PostgreSQL locks | The host can review the exact cart even while guests edit it. A unique confirmation reference prevents duplicate orders. | A cart edit, profile change or expired preview requires another review. PostgreSQL tests exercise simultaneous edits and approval races. |
+| Authenticated SSE | Tool progress and order status travel over HTTP. The client can reconnect using the same identity. | Connections can drop and a sleeping free instance can take time to wake. Reloading the cart and order timeline restores server state. |
+| Simulated delivery and local development | A deterministic simulator makes tracking, cancellation and evals repeatable. SQLite keeps local setup small. | Delivery times are estimates. SQLite cannot reproduce PostgreSQL row locks, so concurrency tests use a separate database. |
+| Free hosting and free model access | A judge can try the hosted flow without a paid plan. | Wake-up latency, provider quotas and temporary errors can interrupt a run. The eval report separates first attempts from retries. |
 
-## 13. Build sequence
+## 13. What happens when the user says yes?
 
-1. Seed and verify the database, implement auth and evaluator token provisioning.
-2. Implement deterministic catalog queries, policy and robust cart services.
-3. Implement quote, transactional order placement, cancellation and lifecycle.
-4. Mount authenticated MCP and verify direct tools using an external client.
-5. Implement LangGraph conversation and approval state using the same MCP server.
-6. Build the React pages and SSE integration alongside the agent.
-7. Add order push tracking and safe preference memory.
-8. Run deterministic tests and the end-to-end evaluation harness, investigate failures, deploy and retest the live application.
+For a shared cart with a ₹124 host item and a ₹124 guest item, Genie shows ₹248. The approval identifies the **current preview**. The agent reads it from owned conversation state, checks the cart and profile revisions and passes the opaque ID to `place_order`. If the guest adds another serving before approval, the quote is stale and the host must review ₹372. A second approval is required when the total exceeds ₹2,000.
 
-## 14. Implementation references
+The [placement transaction](backend/app/commerce/orders.py) resolves the digest for this owner, locks the affected rows, checks expiry and consumption, and recalculates the quote. The default preview lifetime is 300 seconds. It commits the order, line items, initial event, confirmation consumption and cart update together. The client receives a structured refusal if the same confirmation is replayed. The raw ID should stay out of chat text, logs and committed test results.
+
+The **agent** gathers conversational approval. A **direct MCP client** must present the preview and ask its user for approval before supplying that ID. The server can enforce the validity of the quote and the high-value flag. It cannot observe an external client's conversation.
+
+## 14. Deployment and verification
+
+| Check | Result and evidence |
+|---|---|
+| Public frontend and API | The Vercel Incognito demo streamed a Hinglish search and returned six vegetarian choices under ₹350. Render health reported database readiness. |
+| Public MCP | [Inspector CLI results and repeatable setup](README.md#live-mcp-inspector-check). Discovery returned eight typed tools. A single simulated order was placed, tracked and cancelled. Reuse of the confirmation failed. |
+| Database | 44 backend tests passed against a fresh disposable PostgreSQL database, including concurrent quantity merges and double-submit protection. [Reproduction instructions](README.md#tests-and-evaluation). |
+| Planner and commerce | [Live evaluation](README.md#live-gemini-evaluation) covered the original 40 cases and 10 additional cases. All 50 passed after targeted retries. |
+
+Production uses the existing Render Free, Vercel Hobby and Supabase Free projects. The frontend needs the public API base URL and Supabase publishable settings. The backend holds the database URL, provider key and evaluator signing secret. See [deployment settings](README.md#deploy) and the [environment template](.env.example). The hosted service must remain reachable through 31 January 2027.
+
+## 15. Implementation references
 
 - [Official MCP Python SDK — adding a server to FastAPI or another ASGI app](https://py.sdk.modelcontextprotocol.io/run/asgi/)
 - [Official MCP Python SDK — Streamable HTTP client transports](https://py.sdk.modelcontextprotocol.io/client/transports/)
 - [LangGraph — stateful agent orchestration](https://docs.langchain.com/oss/python/langgraph/overview)
-
- 
-## 15. Implemented architecture and verification notes
-
-The repository implements the FastAPI and stateless Streamable HTTP MCP surfaces in a single process. It uses SQLAlchemy models in backend/app/models.py, versioned Alembic migrations, isolated database sessions, and common commerce services for REST and MCP. The official MCP SDK client makes authenticated HTTP tool calls from Genie. The eight tools advertise typed structured input/output schemas.
-
-The LangGraph graph has an interpretation node and an execution node. With Gemini configured, a real model function call returns a typed intent for tool dispatch. Explicit approval and tool output rendering are deterministic application logic; placing an order is allowed only in the current quote's approval branch. Tool progress and response segments stream over SSE. Chat state, ordered messages, and turn reservations persist in the database. In local DEMO_AGENT=true mode a deterministic heuristic intent planner replaces the Gemini model invocation. The UI labels demo mode. The Gemini adapter has a mocked-provider integration test; an actual provider invocation and its eval results require GOOGLE_API_KEY.
-
-PostgreSQL migrations, repeated seeding, all 18 automated tests (including row-lock concurrency) and app-table row-level security were verified on a separate local PostgreSQL instance. The quick-start SQLite demo passes the platform-independent tests and skips two PostgreSQL-only concurrency checks. The live local official MCP SDK smoke test invoked all eight tools. The browser and SSE verifications established the full simulated checkout, cancellation and automatic tracking paths. Production hosting and live Supabase/Gemini account configuration are tracked in [state.md](state.md).

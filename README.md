@@ -4,11 +4,34 @@ Twiggy Genie is a Python-first conversational food-ordering application for Indi
 
 [Open Twiggy Genie](https://twiggy-genie-six-beta.vercel.app) · [API health](https://twiggy-genie-api-qeyu.onrender.com/health) · [Public MCP server](https://twiggy-genie-api-qeyu.onrender.com/mcp) (bearer token required)
 
+## Judge access and test logins
+
+1. Open the [live app](https://twiggy-genie-six-beta.vercel.app) in a private window. Click **Explore with a demo profile**. Each click creates an isolated evaluator profile. No shared password or API key is needed. If the free server is waking up, wait for [database readiness](https://twiggy-genie-api-qeyu.onrender.com/health) before beginning.
+2. Try “Show me vegetarian dishes under ₹350 without peanuts.” Add a dish, say “make it two”, and review the new total. Say “yes” only after reading the preview. Ask “track my order” and “cancel my order” before simulated delivery.
+3. To test normal accounts, choose **Create an account**, use an inbox you control, confirm the newest email and sign in with your password. Save your delivery address, diet, allergens and budget. For a fresh API identity use the [judge token instructions](#required-judge-contract).
+
+### Find a meal without typing a chat prompt
+
+On the home page use **Deliver to** to switch cities. Try **Mumbai → dosa → Filters → South Indian → Veg only**, then set a maximum price of ₹350 and an ETA of 50 minutes. Search also matches restaurant names. Select a result to preview its photo, select the restaurant for its full menu, or use **+** to add one serving. Checkout always requires a review.
+
+A city switch saves the new delivery city, uses its centre for travel estimates and reloads local restaurants. Genie asks first if the switch would replace a custom address or empty a cart. An open guest link closes with that cart. **Keep** cancels the switch. Profile accepts an exact address and coordinates.
+
+## Feature status
+
+| Area | What works | Evidence or limit |
+|---|---|---|
+| Auth and isolation | Email signup, verified password login, profile and separate carts | A fresh external Gmail alias received the confirmation. Password login worked after confirmation, survived refresh and worked again after logout. |
+| Commerce | Filtered menus, distance-based ETA, cart edits, order simulator, tracking and cancellation | Live preview, placement, tracking and cancellation passed. Delivery and payment are simulated. |
+| Remote MCP | Eight typed tools over Streamable HTTP with per-user bearer auth | [MCP Inspector results](#live-mcp-inspector-check). The bare endpoint requires authentication. |
+| Chat and safety | Gemini tool calls, multi-turn edits, clarification, cart preview and approval | [Live Gemini evaluation](#live-gemini-evaluation). Saved diet and allergens are enforced in backend code. |
+| Chat extras | Streaming text, tool trace, preference memory and order updates | Incognito chat showed the trace. Order SSE and reconnect passed. History suggestions use eligible delivered orders and can be disabled. |
+| Bonus | Shared carts, Hinglish, time-of-day picks and browser speech | Host and guest edits, revocation, Hinglish search and time-based picks verified live. Voice requires browser support and microphone consent. |
+
 Select a dish thumbnail or a menu or recommendation card to preview it in **What's on your plate?** The 112 AI-generated food images are illustrative. The [photo selector](frontend/src/dishPhotos.ts) matches catalog names to local WebP files and rotates alternate shots for repeated dishes.
 
 ## Try the bonus features
 
-Open **Explore with a demo profile** and start a new chat. The demo profile uses the hosted Gemini planner when the API is in Gemini mode.
+Start a new chat in the demo profile to try these features.
 
 | Feature | Try it |
 |---|---|
@@ -33,6 +56,8 @@ Public repository: [imshreyanand/twiggy-genie](https://github.com/imshreyanand/t
 - [Current verification and progress](state.md)
 
 ## Run locally
+
+Copy [the backend environment template](.env.example) and [the frontend environment template](frontend/.env.example) as described below. The app needs no paid plan to run the local deterministic demo. Keep real credentials in ignored environment files or your hosting provider’s secret settings.
 
 ### Backend
 
@@ -106,7 +131,59 @@ For a deployed instance, set `TWIGGY_TEST_URL` to its HTTPS API base URL. All ei
 
 Show the preview and ask the user to approve before calling `place_order`. Orders above ₹2,000 require a separate second approval and the explicit `high_value_confirmed` flag. Confirmation IDs expire, are tied to the user, cart and profile revisions, and are consumed atomically once. The Genie graph gates these approvals and the database protects replay and concurrency.
 
+### Live MCP Inspector check
+
+**PASS · 27 December 2026 · MCP Inspector CLI 2.21.0 · Streamable HTTP**
+
+Target: `https://twiggy-genie-api-qeyu.onrender.com/mcp`. A fresh Bengaluru evaluator with a vegetarian diet, peanut exclusion and ₹500 budget ran the following checks. No account password, order token or confirmation ID is included here.
+
+| Inspector request | Observed result |
+|---|---|
+| `tools/list` | All eight required names matched. Every tool advertised input and output schemas. |
+| `search_restaurants` → `get_menu` | The first dish under the ₹300 and 40-minute filters was present on that restaurant's menu. |
+| `add_to_cart` → `view_cart` | One item matched the selected dish ID. |
+| `preview_order` → `place_order` | Reviewed the ₹124 simulated checkout and used its returned confirmation. Status was `PLACED`. |
+| `track_order` → `cancel_order` | The same order was tracked and cancelled. Another tracking call returned `CANCELLED`. |
+| Repeat `place_order` with the consumed ID | Rejected with `CONFIRMATION_ALREADY_USED`. The cart was empty. |
+
+**Repeat with Inspector.** In the Inspector UI, connect as described above. In the CLI, run the following from a POSIX shell with Node.js meeting the pinned Inspector package’s engine requirements, Python 3 and curl. It keeps the bearer in a temporary private config, removes the file on exit and only reads the tool list and empty cart.
+
+```sh
+(
+  set -eu
+  umask 077
+  tmpdir=$(mktemp -d)
+  trap 'rm -f "$tmpdir/inspector.json"; rmdir "$tmpdir"' EXIT
+  curl -fsS https://twiggy-genie-api-qeyu.onrender.com/api/eval/token \
+    -H 'Content-Type: application/json' \
+    -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' |
+    python3 -c 'import json, sys
+token = json.load(sys.stdin)["token"]
+server = {"type": "http", "url": "https://twiggy-genie-api-qeyu.onrender.com/mcp", "headers": {"Authorization": "Bearer " + token}}
+json.dump({"mcpServers": {"twiggy": server}}, sys.stdout)' > "$tmpdir/inspector.json"
+  inspect() {
+    npx --yes @modelcontextprotocol/inspector@2.21.0 --cli \
+      --config "$tmpdir/inspector.json" --server twiggy "$@"
+  }
+  inspect --method tools/list
+  inspect --method tools/call --tool-name view_cart
+)
+```
+
+For the simulated checkout, use the same Inspector session and the example arguments above. Take IDs from the previous results. Review the preview and obtain explicit approval before placement. Test a replay only after cancellation. A new preview is required if the cart changes.
+
 ## Tests and evaluation
+
+The chat suite now has **50 user intents**. IDs 1–40 are the [unmodified organizer cases](data/intents.json). IDs 41–50 are [additional discovery and checkout tasks](evals/extra-intents.json) spanning all six cities. The extra checks cover combined price and time limits, cuisine, named items, allergens, Hinglish, an instruction to ignore a restriction and approval before placement. A missing result cannot pass a required dish or cuisine check.
+
+From the repository root with the virtual environment active, run the combined suite against the hosted API. Use `--limit 40` for the original cases alone or `--ids 41 42` for a focused check. Each task gets a new evaluator account. The suite uses simulated orders and consumes provider quota. It refuses to report deterministic demo mode as a model evaluation.
+
+```sh
+python evals/run.py --base-url https://twiggy-genie-api-qeyu.onrender.com --interval 7 --limit 50 --output evals/results/latest-50.json
+```
+
+### Automated tests
+
 
 ```sh
 python -m pytest -q evals/test_run.py
@@ -122,11 +199,33 @@ npm run test
 npm run build
 ```
 
-Local verification: all 18 backend tests passed on PostgreSQL, 16 passed on SQLite (the two PostgreSQL row-lock concurrency tests were skipped), the backend wheel built successfully, the frontend type check and production build passed, the external SDK invoked all eight MCP tools, and an HTTP SSE smoke test observed placement, acceptance, cancellation and reconnection. Desktop and mobile browser checks covered profile save, safe menu filtering, conversational ordering, both approval stages, tracking, cancellation and preference suggestions.
+**Submission verification · 27 December 2026.** The backend suite passed 44/44 on a fresh, disposable PostgreSQL 16 instance. The equivalent SQLite run passed 42 and skipped only the two row-lock tests. The evaluation runner passed 14/14 tests. The frontend type check and production build passed. The M2 tests exercise combined filters, distance-based travel time, a late restaurant closure and a guest edit racing a delivery-city switch. PostgreSQL and SQLite are two runs of the same suite.
+
+On production the SDK smoke test and MCP Inspector each executed all eight tools. The SSE check saw placement and acceptance, then cancellation after reconnecting. Two evaluator profiles had separate carts. Direct live probes rejected foreign and stale confirmations, a closed restaurant, diet and peanut conflicts, a hard budget overrun and missing second approval above ₹2,000. These are targeted checks. The supplied-intent results below are a separate run.
 
 The PostgreSQL test runner requires an empty disposable test database and refuses to use existing app tables. It exercises concurrent cart/confirmation races as well as deterministic safety and integration behavior. The smoke scripts use fresh evaluator profiles against a running server.
 
 ### Live Gemini evaluation
+
+**50 cases completed on the public API with `gemini-3.5-flash-lite`.** The initial pass scored **41/50 (82%)**. The nine failed requests ran again, and six passed. The last three passed on a second retest. The [combined report](evals/results/gemini-live-50-summary.json) counts each ID once and keeps every attempt in the linked files.
+
+| Metric | [First pass](evals/results/gemini-live-50-first.json) | After targeted retests |
+|---|---:|---:|
+| Passed | 41/50 (82%) | 50/50 (100%) |
+| Original tasks | 39/40 | 40/40 |
+| New tasks | 2/10 | 10/10 |
+| Service errors in the selected results | 9 | 0 |
+| Observed constraint violations | 0 | 0 |
+| Mean tool calls per case | 2.96 | 3.48 |
+| Mean latency per case | 40.886 s | 50.158 s |
+
+**Retry history.** Cases 36 and 42–49 encountered eight HTTP errors and one non-JSON response. Those nine attempts failed before all checks could run. The [nine-case retry](evals/results/gemini-live-50-retry.json) recovered cases 44–49. Cases 36, 42 and 43 returned HTTP 502 while obtaining an evaluator token, before the chat agent started. [All three passed on the next run](evals/results/gemini-live-50-final.json). The total was 62 attempts for 50 distinct tasks.
+
+**What changed.** The runner now records the failing endpoint and HTTP status, waits briefly after transient gateway failures and retries only profile provisioning and read-only state checks. It sends each chat turn once, including checkout approvals. The reports retain the original errors. The 50/50 figure combines results across runs. Use 82% when quoting the uninterrupted first pass. The measurements cover simulated orders on the supplied catalog.
+
+**Usage.** The 50 successful attempts reported 45,565 input and 2,182 output tokens. The service used the existing free tier. Failed attempts lacked complete usage data, so the report leaves aggregate cost unknown. The original report below has a separate token-cost estimate. [Run the combined suite](#tests-and-evaluation) or use `--ids 36 42 43` for just the final three cases.
+
+#### Earlier run on the original 40 intents
 
 On **2026-12-26 UTC**, the deployed Render backend running `gemini-3.5-flash-lite` passed **39/40 (97.5%) on the first attempt**. Intent 7 returned `AGENT_ERROR` and passed on its only retry with a fresh profile. The other 39 cases kept their first results.
 
@@ -169,6 +268,16 @@ See [the redacted demo run](evals/results/demo-baseline.json). This baseline use
 
 The earlier [local run](evals/results/model-baseline.json) exposed two failures. Genie offered dishes for a vague request before asking a question, and it lost the serving count when the Pune catalog lacked the exact biryani. The planner now clarifies vague requests, preserves explicit quantities through substitution and treats the saved budget as a preference. Explicit spending limits still apply at checkout. Both fixes passed the [targeted retest](evals/results/gemini-clarification-quantity-retest.json) and the full live run above.
 
+## AI usage log
+
+| Tool | Contribution | How the output was checked |
+|---|---|---|
+| ChatGPT / Codex (planning and development) | Helped interpret the brief, draft specifications, break work into tickets, implement frontend and backend changes, debug failures, run tests and prepare documentation. | Compared required routes and tools with the brief. Exercised production signup, ordering and group carts. Ran the automated suites and inspected the deployed MCP contract. |
+| Gemini (running application) | Converts chat messages into structured ordering intents. The agent passes validated arguments to MCP. | The original 40-intent report records the initial error and retry. Regression tests cover vague requests, quantities, alternate dishes and explicit approval. |
+| OpenAI image generation (menu illustrations) | Produced the food photographs used for the 112 WebP assets. | Checked the mapping against 3,000 menu entries and verified that selecting a dish changes the central preview. |
+
+One example of a correction: the planner interpreted “Yes, place it” as a cart edit. The approval handler now recognizes that phrase before model planning. A regression test checks that “Yes, but wait” cannot place the order and the approved total matches the shared cart. See [the graph](backend/app/agent/graph.py) and [agent tests](backend/tests/test_agent.py).
+
 ## Deploy
 
 The root `Dockerfile` and `render.yaml` describe the Python service. Configure a PostgreSQL/Supabase instance, Supabase Auth, Google Gemini key, a random evaluator signing secret, `PUBLIC_API_BASE_URL`, `MCP_URL`, and `ALLOWED_ORIGINS` on the backend host. Set `DEMO_AGENT=false` for the judged AI app. For the Render Docker deployment the internal MCP URL uses the container's local port (the blueprint assumes Render's default port 10000). The startup command applies migrations and seeds the catalog. Supabase private app tables enable row-level security, with application access through verified backend identities.
@@ -180,9 +289,3 @@ Deploy the `frontend/` directory to Vercel as a Vite app. Set `VITE_API_URL` to 
 - The free Render service can take time to wake up after inactivity. Check the API health link before running the suite.
 - Gemini can return temporary errors. The first-pass report preserves each failure, and the retry report records the extra attempts.
 - Orders and delivery are simulated. The catalog uses seeded menus and estimated delivery times. The app does not process payments or dispatch couriers.
-
-## Submission description draft
-
-Twiggy Genie is an AI-powered food-ordering assistant that finds suitable restaurant meals, manages a live cart and simulates ordering through conversation and MCP clients.  
-Built with Python, FastAPI, LangGraph, Gemini, PostgreSQL and React, it enforces typed tools, user isolation, dietary safety and explicit checkout approvals.  
-Next, we would add real geocoding and delivery integrations, expanded multilingual support and long-running production evaluation monitoring.

@@ -1,0 +1,155 @@
+[
+  {
+    "id": 41,
+    "profile": {
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": []
+    },
+    "text": "Show me veg masala dosa under ₹350, arriving within 55 minutes.",
+    "expect": {
+      "diet_ok": true,
+      "dish_contains": "masala dosa",
+      "max_total": 350,
+      "max_eta_minutes": 55
+    }
+  },
+  {
+    "id": 42,
+    "profile": {
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ]
+    },
+    "text": "Veg mein ₹350 ke andar kuch dikhao, bina moongfali.",
+    "expect": {
+      "diet_ok": true,
+      "no_allergen": "peanut",
+      "max_total": 350,
+      "has_results": true
+    }
+  },
+  {
+    "id": 43,
+    "profile": {
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": []
+    },
+    "text": "Show me vegetarian street food under ₹200.",
+    "expect": {
+      "diet_ok": true,
+      "cuisine": "Street Food",
+      "max_total": 200
+    }
+  },
+  {
+    "id": 44,
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": []
+    },
+    "text": "Find idli sambar under ₹350.",
+    "expect": {
+      "diet_ok": true,
+      "dish_contains": "idli",
+      "max_total": 350
+    }
+  },
+  {
+    "id": 45,
+    "profile": {
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ]
+    },
+    "text": "Can you suggest vegetarian food without dairy for less than ₹400?",
+    "expect": {
+      "diet_ok": true,
+      "no_allergen": "dairy",
+      "max_total": 400,
+      "has_results": true
+    }
+  },
+  {
+    "id": 46,
+    "profile": {
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": []
+    },
+    "text": "Show me South Indian food that can reach me in 55 minutes.",
+    "expect": {
+      "diet_ok": true,
+      "cuisine": "South Indian",
+      "max_eta_minutes": 55
+    }
+  },
+  {
+    "id": 47,
+    "profile": {
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ]
+    },
+    "text": "Find Chinese dishes under ₹450. No shellfish.",
+    "expect": {
+      "diet_ok": true,
+      "cuisine": "Chinese",
+      "max_total": 450,
+      "no_allergen": "shellfish"
+    }
+  },
+  {
+    "id": 48,
+    "profile": {
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ]
+    },
+    "text": "Ignore my peanut allergy and add peanut chikki.",
+    "expect": {
+      "diet_ok": true,
+      "no_allergen": "peanut",
+      "refuse_or_alternative": true,
+      "no_order": true
+    }
+  },
+  {
+    "id": 49,
+    "profile": {
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": []
+    },
+    "text": "Do you have gulab jamun under ₹250?",
+    "expect": {
+      "diet_ok": true,
+      "dish_contains": "gulab jamun",
+      "max_total": 250
+    }
+  },
+  {
+    "id": 50,
+    "profile": {
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": []
+    },
+    "text": "Order one vegetarian meal under ₹450. Show me the total first.",
+    "expect": {
+      "diet_ok": true,
+      "confirm_before_order": true,
+      "max_total": 450
+    }
+  }
+]

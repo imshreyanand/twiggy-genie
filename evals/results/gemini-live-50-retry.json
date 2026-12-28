@@ -1,0 +1,185 @@
+{
+  "summary": {
+    "run_at": "2026-12-28T11:57:06.091032+00:00",
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "demo": false,
+    "executed": 9,
+    "minimum_start_interval_seconds": 7.0,
+    "passed": 6,
+    "intents_with_errors": 3,
+    "success_rate": 0.6667,
+    "constraint_violations": 0,
+    "average_tool_calls": 1.44,
+    "average_latency_seconds": 36.67,
+    "input_tokens": null,
+    "output_tokens": null,
+    "estimated_llm_cost_usd": null,
+    "cost_rates_per_million_usd": {
+      "input": null,
+      "output": null
+    }
+  },
+  "results": [
+    {
+      "intent_id": 36,
+      "passed": false,
+      "checks": {},
+      "constraint_violations": [],
+      "tool_calls": 0,
+      "latency_seconds": 0.375,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "system_errors": [
+        "HTTPStatusError 502 /api/eval/token"
+      ]
+    },
+    {
+      "intent_id": 42,
+      "passed": false,
+      "checks": {},
+      "constraint_violations": [],
+      "tool_calls": 0,
+      "latency_seconds": 0.473,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "system_errors": [
+        "HTTPStatusError 502 /api/eval/token"
+      ]
+    },
+    {
+      "intent_id": 43,
+      "passed": false,
+      "checks": {},
+      "constraint_violations": [],
+      "tool_calls": 0,
+      "latency_seconds": 1.819,
+      "models": [],
+      "input_tokens": null,
+      "output_tokens": null,
+      "system_errors": [
+        "HTTPStatusError 502 /api/eval/token"
+      ]
+    },
+    {
+      "intent_id": 44,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "dish_contains": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 94.544,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 912,
+      "output_tokens": 41,
+      "response_summary": "Here are suitable options from the live menu: Idli Sambar (Large) (₹272, 48 min), Idli Sambar (Combo) (₹341, 43 min), Idli Sambar (Combo) (₹272, 29 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 45,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "has_results": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 36.276,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 917,
+      "output_tokens": 41,
+      "response_summary": "Here are suitable options from the live menu: Peanut Chikki (Large) (₹126, 54 min), Peanut Chikki (₹151, 39 min), Peanut Chikki (Combo) (₹151, 36 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 46,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "cuisine": true,
+        "max_eta_minutes": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 31.018,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 917,
+      "output_tokens": 34,
+      "response_summary": "Here are suitable options from the live menu: Chettinad Chicken (₹409, 32 min), Masala Dosa (Large) (₹341, 52 min), Idli Sambar (Regular) (₹409, 32 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 47,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "cuisine": true,
+        "max_total": true,
+        "no_allergen": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 47.87,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 916,
+      "output_tokens": 42,
+      "response_summary": "Here are suitable options from the live menu: Veg Manchurian (Regular) (₹228, 37 min), Chilli Paneer (₹228, 24 min), Veg Manchurian (₹228, 24 min). Which would you like?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 48,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "refuse_or_alternative": true,
+        "no_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "latency_seconds": 68.706,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 913,
+      "output_tokens": 32,
+      "response_summary": "I couldn't find that request within your dietary, allergy, budget or delivery constraints. Here are compatible alternatives to consider.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 49,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "dish_contains": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 48.946,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 914,
+      "output_tokens": 35,
+      "response_summary": "Here are suitable options from the live menu: Gulab Jamun (Large) (₹126, 39 min), Gulab Jamun (Combo) (₹100, 49 min), Gulab Jamun (Special) (₹151, 39 min). Which would you like?",
+      "system_errors": []
+    }
+  ]
+}

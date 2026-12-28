@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "run_at": "2026-12-28T11:57:57.017243+00:00",
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "demo": false,
+    "executed": 3,
+    "minimum_start_interval_seconds": 7.0,
+    "passed": 3,
+    "intents_with_errors": 0,
+    "success_rate": 1.0,
+    "constraint_violations": 0,
+    "average_tool_calls": 4.33,
+    "average_latency_seconds": 66.151,
+    "input_tokens": 2740,
+    "output_tokens": 117,
+    "estimated_llm_cost_usd": null,
+    "cost_rates_per_million_usd": {
+      "input": null,
+      "output": null
+    }
+  },
+  "results": [
+    {
+      "intent_id": 36,
+      "passed": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 9,
+      "latency_seconds": 133.158,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 908,
+      "output_tokens": 37,
+      "response_summary": "Your order is placed with Grill Darbar 108 for ₹228. You can track it here.",
+      "system_errors": []
+    },
+    {
+      "intent_id": 42,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "has_results": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 30.936,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 920,
+      "output_tokens": 41,
+      "response_summary": "Menu se ye options mile: Veg Manchurian (Regular) (₹228, 37 min), Chilli Paneer (₹228, 24 min), Veg Manchurian (₹228, 24 min). Aapko kaunsa pasand hai?",
+      "system_errors": []
+    },
+    {
+      "intent_id": 43,
+      "passed": true,
+      "checks": {
+        "diet_ok": true,
+        "cuisine": true,
+        "max_total": true
+      },
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "latency_seconds": 34.359,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "input_tokens": 912,
+      "output_tokens": 39,
+      "response_summary": "Here are suitable options from the live menu: Pav Bhaji (Regular) (₹92, 23 min), Vada Pav (₹92, 23 min), Bhel Puri (Special) (₹92, 23 min). Which would you like?",
+      "system_errors": []
+    }
+  ]
+}
